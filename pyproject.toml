@@ -1,0 +1,17 @@
+[project]
+name = "mk4-simulator"
+version = "0.1.0"
+description = "Simulator of the LANE Boys RC Mk4 light controller (NXP LPC824 + TI TLC5940) running the original firmware"
+requires-python = ">=3.10"
+dependencies = ["unicorn>=2.0.1"]
+
+[project.scripts]
+mk4 = "mk4.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mk4"]
+

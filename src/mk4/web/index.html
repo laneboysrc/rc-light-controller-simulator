@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RC Light Controller Simulator</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--fg:#1d2330;--mute:#6b7280;--line:#dfe3ea;--acc:#2563eb;--led-off:#d6d9e0;--bad:#c62828}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--card:#1b2029;--fg:#e6e9ef;--mute:#8b93a3;--line:#2b3240;--acc:#6ea0ff;--led-off:#2a303c;--bad:#ff6b6b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--card)}
+header h1{font-size:16px;margin:0 auto 0 0}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;padding:14px;max-width:1300px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card h2{margin:0 0 10px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.wide{grid-column:1/-1}
+.leds{display:grid;grid-template-columns:repeat(8,1fr);gap:10px}
+.led{text-align:center;font-size:11px;color:var(--mute)}
+.led i{display:block;width:34px;height:34px;margin:0 auto 4px;border-radius:50%;background:var(--led-off);border:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:10px;margin:8px 0}
+.row label{width:84px;color:var(--mute)}
+.row input[type=range]{flex:1}
+.row output{width:40px;text-align:right;font-variant-numeric:tabular-nums}
+button{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 11px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--acc)} button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+pre{margin:0;height:230px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;font:12px/1.35 ui-monospace,monospace;white-space:pre-wrap}
+.stat{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-variant-numeric:tabular-nums}.stat span:nth-child(odd){color:var(--mute)}
+.gpio{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:5px;font-size:11px}
+.pin{border:1px solid var(--line);border-radius:5px;padding:2px 5px;color:var(--mute)}.pin.hi{color:var(--fg);border-color:var(--acc)}.pin.out b{color:var(--acc)}
+.servo{position:relative;height:26px;background:var(--bg);border:1px solid var(--line);border-radius:6px}
+.servo div{position:absolute;top:3px;bottom:3px;width:4px;background:var(--acc);border-radius:2px;transform:translateX(-2px)}
+.err{color:var(--bad);font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <h1>RC Light Controller Simulator <small style="color:var(--mute);font-weight:400">— LPC824 + TLC5940 · Master / Pre-Processor input</small></h1>
+  <span id="clock">t = 0.000 s</span>
+  <button id="pause">Pause</button><button id="reset">Reset</button>
+  <label>speed <select id="speed"><option>0.25</option><option selected>1</option><option>2</option><option>5</option></select>×</label>
+</header>
+<main>
+  <section class="card wide"><h2>TLC5940 outputs (dot-correction → LED brightness)</h2>
+    <div class="leds" id="leds"></div></section>
+
+  <section class="card"><h2>Pre-Processor input (ST/Rx)</h2>
+    <div class="row"><label>Steering</label><input type="range" id="steering" min="-100" max="100" value="0"><output id="o_steering">0</output></div>
+    <div class="row"><label>Throttle</label><input type="range" id="throttle" min="-100" max="100" value="0"><output id="o_throttle">0</output></div>
+    <div class="row"><label>CH3</label><button id="ch3">CH3 off</button><button id="click">Click CH3</button>
+      <button id="center">Center sticks</button></div>
+    <div class="row"><label>Frame</label><label style="width:auto"><input type="checkbox" id="five_channel"> 5-channel</label>
+      <label style="width:auto"><input type="checkbox" id="initialized" checked> init flag</label>
+      <label style="width:auto"><input type="checkbox" id="sending" checked> signal</label></div>
+    <div id="auxrows" hidden>
+      <div class="row"><label>AUX</label><input type="range" id="aux0" min="-100" max="100" value="0"><output id="o_aux0">0</output></div>
+      <div class="row"><label>AUX2</label><input type="range" id="aux1" min="-100" max="100" value="0"><output id="o_aux1">0</output></div>
+      <div class="row"><label>AUX3</label><input type="range" id="aux2" min="-100" max="100" value="0"><output id="o_aux2">0</output></div>
+    </div>
+    <p style="color:var(--mute);font-size:12px;margin:8px 0 0">Frames <code>87 ST TH FLAGS [AUX×3]</code> at 115200 baud every 20 ms.</p>
+  </section>
+
+  <section class="card"><h2>OUT servo output</h2>
+    <div class="servo"><div id="servo"></div></div>
+    <p><b id="servo_us">1500</b> µs <span style="color:var(--mute)">(1000–2000 µs, 20 ms period, SCT)</span></p>
+    <h2 style="margin-top:14px">Status</h2>
+    <div class="stat" id="stat"></div></section>
+
+  <section class="card"><h2>Debug console (USART0 TX)</h2><pre id="console"></pre></section>
+  <section class="card"><h2>GPIO PIO0_0 … PIO0_28</h2><div class="gpio" id="gpio"></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const leds=$('leds');
+for(let i=0;i<16;i++){leds.insertAdjacentHTML('beforeend',`<div class="led"><i id="l${i}"></i>OUT${i}<br><span id="d${i}">0</span></div>`)}
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+const st={ch3:false};
+const sendIn=()=>post('/api/input',{steering:+$('steering').value,throttle:+$('throttle').value,ch3:st.ch3,
+  five_channel:$('five_channel').checked,initialized:$('initialized').checked,sending:$('sending').checked,
+  aux:[0,1,2].map(i=>+$('aux'+i).value)});
+for(const id of ['steering','throttle','aux0','aux1','aux2'])$(id).oninput=()=>{$('o_'+id).textContent=$(id).value;sendIn()};
+for(const id of ['five_channel','initialized','sending'])$(id).onchange=()=>{$('auxrows').hidden=!$('five_channel').checked;sendIn()};
+const setCh3=v=>{st.ch3=v;$('ch3').textContent='CH3 '+(v?'on':'off');$('ch3').classList.toggle('on',v);sendIn()};
+$('ch3').onclick=()=>setCh3(!st.ch3);
+$('click').onclick=()=>{setCh3(true);setTimeout(()=>setCh3(false),150)};
+$('center').onclick=()=>{for(const id of ['steering','throttle']){$(id).value=0;$('o_'+id).textContent=0}sendIn()};
+$('pause').onclick=()=>post('/api/control',{action:$('pause').textContent=='Pause'?'pause':'resume'});
+$('reset').onclick=()=>{$('console').textContent='';post('/api/control',{action:'reset'})};
+$('speed').onchange=()=>post('/api/control',{action:'speed',value:+$('speed').value});
+const gp=$('gpio');for(let i=0;i<29;i++)gp.insertAdjacentHTML('beforeend',`<div class="pin" id="p${i}"></div>`);
+const es=new EventSource('/events');
+es.onmessage=e=>{const s=JSON.parse(e.data);
+  $('clock').textContent='t = '+(s.t_ms/1000).toFixed(3)+' s';
+  $('pause').textContent=s.paused?'Resume':'Pause';
+  s.led.forEach((v,i)=>{const el=$('l'+i);const g=Math.pow(v,.6);
+    el.style.background=v>0?`rgba(255,${180+60*g|0},60,${.15+.85*g})`:'';
+    el.style.boxShadow=v>0?`0 0 ${4+18*g}px rgba(255,200,60,${.7*g})`:'none';$('d'+i).textContent=s.dc[i]});
+  $('servo').style.left=((s.servo_us-1000)/10)+'%';$('servo_us').textContent=s.servo_us;
+  s.gpio.forEach((v,i)=>{const el=$('p'+i);const out=s.gpio_dir>>i&1;const n=s.pin_names[i];
+    el.className='pin'+(v?' hi':'')+(out?' out':'');el.innerHTML=`<b>${i}</b> ${v}${n?' '+n:''}`});
+  const rows=[['CPU',s.fault?`<span class=err>${s.fault}</span>`:'running'],['sim speed',s.measured_speed+'× real time'],
+    ['UART RX bytes',s.uart_rx+' (overruns '+s.overruns+')'],['XLAT latches',s.latches],
+    ['TLC wiring',s.wired?'SCK/SIN/XLAT ok':'not configured yet']];
+  $('stat').innerHTML=rows.map(r=>`<span>${r[0]}</span><span>${r[1]}</span>`).join('');
+  if(s.console){const c=$('console');const atEnd=c.scrollTop+c.clientHeight>=c.scrollHeight-8;c.textContent+=s.console;if(atEnd)c.scrollTop=c.scrollHeight}
+};
+</script>
+</body></html>

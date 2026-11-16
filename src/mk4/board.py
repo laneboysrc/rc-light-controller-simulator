@@ -1,0 +1,129 @@
+"""Light-controller board: wires the MCU to a TLC5940 and the Pre-Processor input."""
+from __future__ import annotations
+
+import time
+from collections import deque
+
+from .mcu import MCU
+
+# Pin wiring observed from the firmware (LPC824 build)
+PIN_SCK, PIN_XLAT, PIN_SIN, PIN_RX, PIN_TX, PIN_SERVO = 2, 3, 23, 0, 4, 12
+PIN_NAMES = {PIN_SCK: "SCLK", PIN_XLAT: "XLAT", PIN_SIN: "SIN", PIN_RX: "ST/Rx",
+             PIN_TX: "OUT/Tx", PIN_SERVO: "OUT (servo)"}
+SYNC = 0x87
+
+
+class Tlc5940:
+    """TLC5940 16-channel LED driver.
+
+    The firmware only ever clocks 96 bits (16 x 6-bit dot-correction values) and
+    never touches VPRG/BLANK/GSCLK, so a 96-bit latch is treated as dot
+    correction and a 192-bit latch as grayscale. Grayscale defaults to full
+    scale, hence brightness = DC/63 (x GS/4095 if grayscale data is ever sent).
+    """
+
+    def __init__(self):
+        self.shift = 0
+        self.nbits = 0
+        self.dc = [0] * 16
+        self.gs = [4095] * 16
+        self.latches = 0
+
+    def shift_in(self, data: int, nbits: int) -> None:
+        self.shift = ((self.shift << nbits) | data) & ((1 << 192) - 1)
+        self.nbits += nbits
+
+    def latch(self) -> None:
+        if self.nbits > 96:
+            self.gs = [(self.shift >> (12 * k)) & 0xFFF for k in range(16)]
+        elif self.nbits:
+            self.dc = [(self.shift >> (6 * k)) & 0x3F for k in range(16)]
+        self.nbits = 0
+        self.latches += 1
+
+    def brightness(self) -> list[float]:
+        return [round(self.dc[k] / 63 * self.gs[k] / 4095, 4) for k in range(16)]
+
+
+def encode_preprocessor(steering: int, throttle: int, ch3: bool, initialized: bool = True,
+                        aux: tuple[int, int, int] | None = None) -> bytes:
+    """Pre-Processor frame: 0x87, ST, TH, flags[, AUX, AUX2, AUX3] (values -100..100)."""
+    flags = (1 if ch3 else 0) | (0x10 if initialized else 0)
+    if aux is not None:
+        flags |= 0x08
+    out = bytearray([SYNC, steering & 0xFF, throttle & 0xFF, flags])
+    if aux is not None:
+        out += bytes(a & 0xFF for a in aux)
+    return bytes(out)
+
+
+class Board:
+    def __init__(self, mcu: MCU):
+        self.mcu = mcu
+        self.tlc = Tlc5940()
+        mcu.spi0.on_frame = self._spi_frame
+        mcu.spi0.on_ssel0 = self._xlat
+        mcu.usart0.tx_sink = self._tx
+        self.console = deque(maxlen=4000)
+        self.console_seq = 0
+        self.pin_events = deque(maxlen=200)
+        mcu.gpio.listeners.append(lambda p, l, t: self.pin_events.append((t, p, l)))
+        # Pre-Processor input state (what the host feeds into ST/Rx)
+        self.steering, self.throttle, self.ch3 = 0, 0, False
+        self.initialized, self.five_channel, self.aux = True, False, [0, 0, 0]
+        self.sending = True
+        self.frame_period_ms = 20.0
+        self._next_frame_cycle = 0
+
+    # -- outputs -------------------------------------------------------
+    def _wired(self) -> bool:
+        s = self.mcu.swm
+        return (s.pin_of("SPI0_SCK_IO") == PIN_SCK and s.pin_of("SPI0_MOSI_IO") == PIN_SIN
+                and s.pin_of("SPI0_SSEL0_IO") == PIN_XLAT)
+
+    def _spi_frame(self, data, nbits):
+        if self._wired():
+            self.tlc.shift_in(data, nbits)
+
+    def _xlat(self, level):
+        if level and self._wired():
+            self.tlc.latch()
+
+    def _tx(self, byte):
+        self.console.append(byte)
+        self.console_seq += 1
+
+    def servo_pulse_us(self) -> int:
+        return (self.mcu.sct.regs.get(0x204, 0) >> 16) & 0xFFFF
+
+    # -- Pre-Processor input ---------------------------------------------
+    def set_inputs(self, **kw):
+        for k, v in kw.items():
+            setattr(self, k, v)
+
+    def pump(self) -> None:
+        """Queue Pre-Processor frames at the configured cadence (sim time)."""
+        if not self.sending:
+            return
+        period = int(self.mcu.main_clock * self.frame_period_ms / 1000)
+        while self.mcu.cycles >= self._next_frame_cycle:
+            aux = tuple(self.aux) if self.five_channel else None
+            self.mcu.usart0.feed(encode_preprocessor(int(self.steering), int(self.throttle),
+                                                     self.ch3, self.initialized, aux))
+            self._next_frame_cycle = max(self._next_frame_cycle + period, self.mcu.cycles - period)
+
+    def snapshot(self) -> dict:
+        g = self.mcu.gpio
+        return {
+            "t_ms": self.mcu.cycles * 1000 / self.mcu.main_clock,
+            "led": self.tlc.brightness(), "dc": list(self.tlc.dc),
+            "servo_us": self.servo_pulse_us(),
+            "gpio": [g.pin_level(p) for p in range(29)], "gpio_dir": g.dir,
+            "pin_names": PIN_NAMES, "wired": self._wired(),
+            "uart_rx": self.mcu.usart0.rx_bytes_delivered, "overruns": self.mcu.usart0.overruns,
+            "latches": self.tlc.latches, "fault": self.mcu.cpu.fault,
+            "console_seq": self.console_seq,
+            "in": {"steering": self.steering, "throttle": self.throttle, "ch3": self.ch3,
+                   "initialized": self.initialized, "five_channel": self.five_channel,
+                   "aux": self.aux, "sending": self.sending},
+        }
