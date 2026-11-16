@@ -7,9 +7,9 @@ from collections import deque
 from .mcu import MCU
 
 # Pin wiring observed from the firmware (LPC824 build)
-PIN_SCK, PIN_XLAT, PIN_SIN, PIN_RX, PIN_TX, PIN_SERVO = 2, 3, 23, 0, 4, 12
+PIN_SCK, PIN_XLAT, PIN_SIN, PIN_RX, PIN_TX, PIN_OUT_ISP, PIN_OUT15S = 2, 3, 23, 0, 4, 12, 9
 PIN_NAMES = {PIN_SCK: "SCLK", PIN_XLAT: "XLAT", PIN_SIN: "SIN", PIN_RX: "ST/Rx",
-             PIN_TX: "OUT/Tx", PIN_SERVO: "OUT (servo)"}
+             PIN_TX: "TH/Tx", PIN_OUT_ISP: "OUT/ISP", PIN_OUT15S: "OUT15S"}
 SYNC = 0x87
 
 

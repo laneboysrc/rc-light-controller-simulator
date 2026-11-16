@@ -2,7 +2,21 @@
 	"folders":
 	[
 		{
-			"path": "."
+			"path": ".",
 		}
-	]
+	],
+	"settings":
+	{
+		"LSP":
+		{
+			"LSP-html":
+			{
+				"enabled": true,
+			},
+			"LSP-css":
+			{
+				"enabled": true
+			},
+		},
+	},
 }

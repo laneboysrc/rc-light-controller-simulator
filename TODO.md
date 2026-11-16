@@ -10,6 +10,5 @@
 * Support Mk4S
 * Support 5ch-PPS
 * Detect Pre-Processor and do not run
-* Remove $()
 
 

@@ -72,6 +72,7 @@
       }
 
       .card h2 {
+        display: inline-block;
         margin: 0 0 10px;
         font-size: 12px;
         letter-spacing: .06em;
@@ -233,7 +234,7 @@
       </section>
 
       <section class="card">
-        <h2>Pre-Processor input (ST/Rx)</h2>
+        <h2>Pre-Processor input</h2>
         <div class="row">
           <label>Steering</label><input type="range" id="steering" min="-100" max="100" value="0"><output id="o_steering">0</output>
         </div>
@@ -241,7 +242,7 @@
           <label>Throttle</label><input type="range" id="throttle" min="-100" max="100" value="0"><output id="o_throttle">0</output>
         </div>
         <div class="row">
-          <label>CH3</label><button id="ch3">CH3 off</button><button id="click">Click CH3</button>
+          <label>CH3</label><button id="ch3">CH3 off</button>
           <button id="center">Center sticks</button>
         </div>
         <div class="row">
@@ -260,25 +261,21 @@
             <label>AUX3</label><input type="range" id="aux2" min="-100" max="100" value="0"><output id="o_aux2">0</output>
           </div>
         </div>
-        <p style="color: var(--mute); font-size: 12px; margin: 8px 0 0">
-          Frames <code>87 ST TH FLAGS [AUX×3]</code> at 115200 baud every 20 ms.
-        </p>
       </section>
 
       <section class="card">
-        <h2>OUT servo output</h2>
+        <div>
+        <h2>OUT servo output</h2> <b id="servo_us">1500</b> µs
+        </div>
         <div class="servo">
           <div id="servo"></div>
         </div>
-        <p>
-          <b id="servo_us">1500</b> µs <span style="color: var(--mute)">(1000–2000 µs, 20 ms period, SCT)</span>
-        </p>
         <h2 style="margin-top: 14px">Status</h2>
         <div class="stat" id="stat"></div>
       </section>
 
       <section class="card">
-        <h2>Debug console (USART0 TX)</h2>
+        <h2>Debug console</h2>
         <pre id="console"></pre>
       </section>
 
@@ -297,7 +294,6 @@
       el.throttle = document.getElementById("throttle");
       el.o_throttle = document.getElementById("o_throttle");
       el.ch3 = document.getElementById("ch3");
-      el.click = document.getElementById("click");
       el.center = document.getElementById("center");
       el.five_channel = document.getElementById("five_channel");
       el.initialized = document.getElementById("initialized");
@@ -330,21 +326,21 @@
       }
 
       /** Send a JSON body to the given endpoint and return the response promise. */
-      const post = (u, b) =>
-        fetch(u, {
+      const post = (url, body) =>
+        fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(b),
+          body: JSON.stringify(body),
         });
 
-      const st = { ch3: false };
+      const channels = { ch3: false };
 
-      /** Send the current input controls to the simulator. */
-      const sendIn = () =>
+      /** Send the current state of the RC channels to the simulator. */
+      const sendChannels = () =>
         post("/api/input", {
           steering: +el.steering.value,
           throttle: +el.throttle.value,
-          ch3: st.ch3,
+          ch3: channels.ch3,
           five_channel: el.five_channel.checked,
           initialized: el.initialized.checked,
           sending: el.sending.checked,
@@ -358,7 +354,7 @@
         /** Update the slider readout and send the current inputs. */
         el[id].oninput = () => {
           el["o_" + id].textContent = el[id].value;
-          sendIn();
+          sendChannels();
         };
       }
 
@@ -366,30 +362,21 @@
         /** Update auxiliary control visibility and send the current inputs. */
         el[id].onchange = () => {
           el.auxrows.hidden = !el.five_channel.checked;
-          sendIn();
+          sendChannels();
         };
       }
 
       /** Set channel 3, refresh its button, and send the current inputs. */
       const setCh3 = (v) => {
-        st.ch3 = v;
+        channels.ch3 = v;
         el.ch3.textContent = "CH3 " + (v ? "on" : "off");
         el.ch3.classList.toggle("on", v);
-        sendIn();
+        sendChannels();
       };
 
       /** Toggle channel 3. */
-      el.ch3.onclick = () => setCh3(!st.ch3);
+      el.ch3.onclick = () => setCh3(!channels.ch3);
 
-      /** Generate a 150 ms channel 3 pulse. */
-      el.click.onclick = () => {
-        setCh3(true);
-        setTimeout(
-          /** End the channel 3 pulse. */
-          () => setCh3(false),
-          150,
-        );
-      };
 
       /** Center both primary sticks and send the current inputs. */
       el.center.onclick = () => {
@@ -397,7 +384,7 @@
           el[id].value = 0;
           el["o_" + id].textContent = 0;
         }
-        sendIn();
+        sendChannels();
       };
 
       /** Clear the visible console and request a simulator reset. */
@@ -406,11 +393,14 @@
         post("/api/control", { action: "reset" });
       };
 
-
-      const es = new EventSource("/events");
+      /* Opens a persistent connection to /events using Server-Sent Events
+       * (SSE). The es object lets JavaScript listen for messages pushed by
+       * the server, and it automatically reconnects if the connection drops.
+       */
+      const eventSource = new EventSource("/events");
 
       /** Render a simulator state event and append any new console output. */
-      es.onmessage = (e) => {
+      eventSource.onmessage = (e) => {
         const s = JSON.parse(e.data);
         el.clock.textContent = "t = " + (s.t_ms / 1000).toFixed(3) + " s";
 
