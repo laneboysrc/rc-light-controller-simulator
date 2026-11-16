@@ -388,9 +388,10 @@
       };
 
       /** Clear the visible console and request a simulator reset. */
-      el.reset.onclick = () => {
+      el.reset.onclick = async () => {
         el.console.textContent = "";
-        post("/api/control", { action: "reset" });
+        await post("/api/control", { action: "reset" });
+        window.location.reload();
       };
 
       /* Opens a persistent connection to /events using Server-Sent Events

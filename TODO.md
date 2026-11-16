@@ -1,4 +1,3 @@
-* Reset does not work
 * AUX types
 * Use our CSS
 * Add Out15S
@@ -10,5 +9,6 @@
 * Support Mk4S
 * Support 5ch-PPS
 * Detect Pre-Processor and do not run
+* Sending -> no_signal
 
 

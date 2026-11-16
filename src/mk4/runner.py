@@ -12,7 +12,8 @@ class Simulation:
     STEP_MS = 5.0
 
     def __init__(self, firmware: bytes, ram_seed: int | None = None):
-        self.firmware, self.ram_seed = firmware, ram_seed
+        self.firmware = firmware
+        self.ram_seed = ram_seed
         self.lock = threading.RLock()
         self.measured_speed = 0.0
         self._stop = False
