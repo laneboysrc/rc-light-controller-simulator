@@ -1,10 +1,6 @@
 * Reset does not work
 * AUX types
-* Remove CPU status
 * Remove CPU mode
-* Remove UART Rx bytes status
-* Remove XLAT status
-* Remove TLC wiring status
 * Use our CSS
 * Add Out15S
 * Support other operating modes

@@ -116,12 +116,13 @@ class Board:
         g = self.mcu.gpio
         return {
             "t_ms": self.mcu.cycles * 1000 / self.mcu.main_clock,
-            "led": self.tlc.brightness(), "dc": list(self.tlc.dc),
+            "led": self.tlc.brightness(),
+            "dc": list(self.tlc.dc),
             "servo_us": self.servo_pulse_us(),
-            "gpio": [g.pin_level(p) for p in range(29)], "gpio_dir": g.dir,
-            "pin_names": PIN_NAMES, "wired": self._wired(),
-            "uart_rx": self.mcu.usart0.rx_bytes_delivered, "overruns": self.mcu.usart0.overruns,
-            "latches": self.tlc.latches, "fault": self.mcu.cpu.fault,
+            "gpio": [g.pin_level(p) for p in range(29)],
+            "gpio_dir": g.dir,
+            "pin_names": PIN_NAMES,
+            "fault": self.mcu.cpu.fault,
             "console_seq": self.console_seq,
             "in": {"steering": self.steering, "throttle": self.throttle, "ch3": self.ch3,
                    "initialized": self.initialized, "five_channel": self.five_channel,

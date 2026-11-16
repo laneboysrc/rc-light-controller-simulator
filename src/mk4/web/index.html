@@ -417,11 +417,8 @@
         );
 
         const rows = [
-          ["CPU", s.fault ? `<span class=err>${s.fault}</span>` : "running"],
           ["sim speed", s.measured_speed + "× real time"],
-          ["UART RX bytes", s.uart_rx + " (overruns " + s.overruns + ")"],
-          ["XLAT latches", s.latches],
-          ["TLC wiring", s.wired ? "SCK/SIN/XLAT ok" : "not configured yet"],
+          ["CPU", s.fault ? `<span class=err>${s.fault}</span>` : "running"],
         ];
         $("stat").innerHTML = rows.map(
             /** Format a status label and value as adjacent cells. */
