@@ -1,6 +1,5 @@
 * Reset does not work
 * AUX types
-* Remove CPU mode
 * Use our CSS
 * Add Out15S
 * Support other operating modes

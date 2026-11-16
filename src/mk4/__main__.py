@@ -126,15 +126,12 @@ def find_firmware(arg: str | None) -> Path:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(prog="mk4", description="RC light controller simulator "
-                                 "(LPC824 + TLC5940, role: Master / Pre-Processor input)")
+    ap = argparse.ArgumentParser(prog="mk4", description="RC light controller simulator")
     ap.add_argument("--firmware",
                     help="path to firmware image, raw binary or Intel HEX, auto-detected "
                          "(default: ./firmware.bin|hex or ../firmware.bin|hex)")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8080)
-    ap.add_argument("--cpu-mode", choices=("mclass", "thumb"), default="mclass",
-                    help="Unicorn CPU mode; use 'thumb' if the M-class core misbehaves in your build")
     ap.add_argument("--ram-seed", type=int, default=None,
                     help="seed for the power-on SRAM contents (the firmware seeds its PRNG from SRAM); "
                          "default: random")
@@ -144,7 +141,7 @@ def main() -> None:
     logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO, format="%(name)s: %(message)s")
 
     fw = find_firmware(a.firmware)
-    sim = Simulation(load_firmware(fw), "mclass", a.ram_seed)
+    sim = Simulation(load_firmware(fw), a.ram_seed)
     sim.start()
     srv = make_server(sim, a.host, a.port)
     url = "http://%s:%d/" % (a.host, a.port)

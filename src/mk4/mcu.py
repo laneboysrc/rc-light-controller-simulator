@@ -14,7 +14,7 @@ log = logging.getLogger("mk4.mcu")
 class MCU:
     main_clock = 12_000_000          # FRO 12 MHz, no PLL
 
-    def __init__(self, firmware: bytes, cpu_mode: str = "mclass", ram_seed: int | None = None,
+    def __init__(self, firmware: bytes, ram_seed: int | None = None,
                  trace: bool = False):
         self.pages: dict[int, P.Peripheral] = {}
         self.periphs: list[P.Peripheral] = []
@@ -42,7 +42,7 @@ class MCU:
         regions = [(0x4000_0000, 0x8_0000, self._rd, self._wr),
                    (0x5000_0000, 0x1_0000, self._rd, self._wr),
                    (0xA000_0000, 0x1_0000, self._rd, self._wr)]
-        self.cpu = CortexM0Plus(regions, cpu_mode)
+        self.cpu = CortexM0Plus(regions)
         self.cpu.load_flash(firmware)
         ram = bytes(self.cpu.uc.mem_read(0x1000_0000, 0x10)) and (
             os.urandom(8192) if ram_seed is None else _prng_bytes(ram_seed, 8192))

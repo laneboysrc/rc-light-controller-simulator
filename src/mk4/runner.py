@@ -11,8 +11,8 @@ from .mcu import MCU
 class Simulation:
     STEP_MS = 5.0
 
-    def __init__(self, firmware: bytes, cpu_mode: str = "mclass", ram_seed: int | None = None):
-        self.firmware, self.cpu_mode, self.ram_seed = firmware, cpu_mode, ram_seed
+    def __init__(self, firmware: bytes, ram_seed: int | None = None):
+        self.firmware, self.ram_seed = firmware, ram_seed
         self.lock = threading.RLock()
         self.measured_speed = 0.0
         self._stop = False
@@ -21,7 +21,7 @@ class Simulation:
 
     def _build(self) -> None:
         keep = getattr(self, "board", None)
-        self.mcu = MCU(self.firmware, self.cpu_mode, self.ram_seed)
+        self.mcu = MCU(self.firmware, self.ram_seed)
         self.board = Board(self.mcu)
         if keep is not None:   # preserve the user's input settings across a reset
             self.board.set_inputs(**{k: getattr(keep, k) for k in
