@@ -10,7 +10,7 @@ with the UI in your web browser. Implemented role: **Master, Pre-Processor input
 uv run mk4    # opens http://127.0.0.1:8080/
 ```
 
-Options: `--firmware PATH` (default `./firmware.bin` or `../firmware.bin`), `--port`, `--speed`,
+Options: `--firmware PATH` (default `./firmware.bin` or `../firmware.bin`), `--port`,
 `--ram-seed N` (power-on SRAM seed; the firmware seeds its PRNG from SRAM), `--no-browser`,
 
 ## What is simulated

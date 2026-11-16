@@ -224,7 +224,6 @@
       </h1>
       <span id="clock">t = 0.000 s</span>
       <button id="reset">Reset</button>
-      <label>speed <select id="speed"><option>0.25</option><option selected>1</option><option>2</option><option>5</option></select>×</label>
     </header>
 
     <main>
@@ -377,9 +376,6 @@
         post("/api/control", { action: "reset" });
       };
 
-      /** Apply the selected simulation speed. */
-      $("speed").onchange = () =>
-        post("/api/control", { action: "speed", value: +$("speed").value });
 
       const gp = $("gpio");
       for (let i = 0; i < 29; i++) {

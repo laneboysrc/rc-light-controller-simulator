@@ -11,10 +11,8 @@ from .mcu import MCU
 class Simulation:
     STEP_MS = 5.0
 
-    def __init__(self, firmware: bytes, cpu_mode: str = "mclass", ram_seed: int | None = None,
-                 speed: float = 1.0):
+    def __init__(self, firmware: bytes, cpu_mode: str = "mclass", ram_seed: int | None = None):
         self.firmware, self.cpu_mode, self.ram_seed = firmware, cpu_mode, ram_seed
-        self.speed = speed
         self.lock = threading.RLock()
         self.measured_speed = 0.0
         self._stop = False
@@ -51,7 +49,7 @@ class Simulation:
                 self.mcu.run_ms(self.STEP_MS)
                 sim_ms = self.mcu.cycles * 1000 / self.mcu.main_clock
             elapsed = time.perf_counter() - wall0
-            target = (sim_ms - sim0) / 1000.0 / max(self.speed, 1e-3)
+            target = (sim_ms - sim0) / 1000.0
             if elapsed < target:
                 time.sleep(target - elapsed)
             if elapsed > 0.5:
@@ -61,7 +59,7 @@ class Simulation:
     def snapshot(self) -> dict:
         with self.lock:
             s = self.board.snapshot()
-        s["speed"], s["measured_speed"] = self.speed, round(self.measured_speed, 2)
+        s["measured_speed"] = round(self.measured_speed, 2)
         return s
 
     def console_since(self, seq: int) -> tuple[str, int]:

@@ -1,5 +1,4 @@
 * Reset does not work
-* Remove speed selector
 * AUX types
 * Remove CPU status
 * Remove CPU mode
