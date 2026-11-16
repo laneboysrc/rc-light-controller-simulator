@@ -1,8 +1,8 @@
-* Remove Pause
 * Reset does not work
 * Remove speed selector
 * AUX types
 * Remove CPU status
+* Remove CPU mode
 * Remove UART Rx bytes status
 * Remove XLAT status
 * Remove TLC wiring status

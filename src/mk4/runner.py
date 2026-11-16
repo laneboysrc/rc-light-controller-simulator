@@ -15,7 +15,6 @@ class Simulation:
                  speed: float = 1.0):
         self.firmware, self.cpu_mode, self.ram_seed = firmware, cpu_mode, ram_seed
         self.speed = speed
-        self.paused = False
         self.lock = threading.RLock()
         self.measured_speed = 0.0
         self._stop = False
@@ -43,7 +42,7 @@ class Simulation:
     def _loop(self) -> None:
         wall0, sim0 = time.perf_counter(), 0.0
         while not self._stop:
-            if self.paused or self.mcu.cpu.fault:
+            if self.mcu.cpu.fault:
                 time.sleep(0.05)
                 wall0, sim0 = time.perf_counter(), self.mcu.cycles * 1000 / self.mcu.main_clock
                 continue
@@ -62,7 +61,7 @@ class Simulation:
     def snapshot(self) -> dict:
         with self.lock:
             s = self.board.snapshot()
-        s["paused"], s["speed"], s["measured_speed"] = self.paused, self.speed, round(self.measured_speed, 2)
+        s["speed"], s["measured_speed"] = self.speed, round(self.measured_speed, 2)
         return s
 
     def console_since(self, seq: int) -> tuple[str, int]:

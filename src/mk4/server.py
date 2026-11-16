@@ -71,9 +71,7 @@ def make_server(sim: Simulation, host: str, port: int) -> ThreadingHTTPServer:
 
         def _control(self, d):
             a = d.get("action")
-            if a == "pause": sim.paused = True
-            elif a == "resume": sim.paused = False
-            elif a == "reset": sim.reset()
+            if a == "reset": sim.reset()
             elif a == "speed": sim.speed = max(0.05, min(50.0, float(d.get("value", 1))))
             return {"ok": True}
 

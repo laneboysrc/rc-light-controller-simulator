@@ -223,7 +223,7 @@
         RC Light Controller Simulator <small style="color: var(--mute); font-weight: 400">Mk4 - Master / Pre-Processor input</small>
       </h1>
       <span id="clock">t = 0.000 s</span>
-      <button id="pause">Pause</button><button id="reset">Reset</button>
+      <button id="reset">Reset</button>
       <label>speed <select id="speed"><option>0.25</option><option selected>1</option><option>2</option><option>5</option></select>×</label>
     </header>
 
@@ -371,12 +371,6 @@
         sendIn();
       };
 
-      /** Request a pause or resume based on the current button label. */
-      $("pause").onclick = () =>
-        post("/api/control", {
-          action: $("pause").textContent == "Pause" ? "pause" : "resume",
-        });
-
       /** Clear the visible console and request a simulator reset. */
       $("reset").onclick = () => {
         $("console").textContent = "";
@@ -398,7 +392,6 @@
       es.onmessage = (e) => {
         const s = JSON.parse(e.data);
         $("clock").textContent = "t = " + (s.t_ms / 1000).toFixed(3) + " s";
-        $("pause").textContent = s.paused ? "Resume" : "Pause";
 
         s.led.forEach(
           /** Render one LED's brightness, glow, and dot-correction value. */
