@@ -45,10 +45,10 @@ class Tlc5940:
         return [round(self.dc[k] / 63 * self.gs[k] / 4095, 4) for k in range(16)]
 
 
-def encode_preprocessor(steering: int, throttle: int, ch3: bool, initialized: bool = True,
+def encode_preprocessor(steering: int, throttle: int, ch3: bool, initializing: bool = True,
                         aux: tuple[int, int, int] | None = None) -> bytes:
     """Pre-Processor frame: 0x87, ST, TH, flags[, AUX, AUX2, AUX3] (values -100..100)."""
-    flags = (1 if ch3 else 0) | (0x10 if initialized else 0)
+    flags = (1 if ch3 else 0) | (0x10 if initializing else 0)
     if aux is not None:
         flags |= 0x08
     out = bytearray([SYNC, steering & 0xFF, throttle & 0xFF, flags])
@@ -70,8 +70,8 @@ class Board:
         mcu.gpio.listeners.append(lambda p, l, t: self.pin_events.append((t, p, l)))
         # Pre-Processor input state (what the host feeds into ST/Rx)
         self.steering, self.throttle, self.ch3 = 0, 0, False
-        self.initialized, self.five_channel, self.aux = True, False, [0, 0, 0]
-        self.sending = True
+        self.initializing, self.five_channel, self.aux = True, False, [0, 0, 0]
+        self.no_signal = False
         self.frame_period_ms = 20.0
         self._next_frame_cycle = 0
 
@@ -103,13 +103,13 @@ class Board:
 
     def pump(self) -> None:
         """Queue Pre-Processor frames at the configured cadence (sim time)."""
-        if not self.sending:
+        if self.no_signal:
             return
         period = int(self.mcu.main_clock * self.frame_period_ms / 1000)
         while self.mcu.cycles >= self._next_frame_cycle:
             aux = tuple(self.aux) if self.five_channel else None
             self.mcu.usart0.feed(encode_preprocessor(int(self.steering), int(self.throttle),
-                                                     self.ch3, self.initialized, aux))
+                                                     self.ch3, self.initializing, aux))
             self._next_frame_cycle = max(self._next_frame_cycle + period, self.mcu.cycles - period)
 
     def snapshot(self) -> dict:
@@ -125,6 +125,6 @@ class Board:
             "fault": self.mcu.cpu.fault,
             "console_seq": self.console_seq,
             "in": {"steering": self.steering, "throttle": self.throttle, "ch3": self.ch3,
-                   "initialized": self.initialized, "five_channel": self.five_channel,
-                   "aux": self.aux, "sending": self.sending},
+                   "initializing": self.initializing, "five_channel": self.five_channel,
+                   "aux": self.aux, "no_signal": self.no_signal},
         }

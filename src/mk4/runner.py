@@ -1,4 +1,4 @@
-"""Background thread that runs the simulated light controller in (scaled) real time."""
+"""Background thread that runs the simulated light controller in real time."""
 from __future__ import annotations
 
 import threading
@@ -18,15 +18,19 @@ class Simulation:
         self.measured_speed = 0.0
         self._stop = False
         self._build()
-        self.thread = threading.Thread(target=self._loop, name="sim", daemon=True)
+        self.thread = threading.Thread(
+            target=self._loop, name="sim", daemon=True)
 
     def _build(self) -> None:
         keep = getattr(self, "board", None)
         self.mcu = MCU(self.firmware, self.ram_seed)
         self.board = Board(self.mcu)
-        if keep is not None:   # preserve the user's input settings across a reset
+        # Preserve the user's input settings across reset
+        if keep is not None:
             self.board.set_inputs(**{k: getattr(keep, k) for k in
-                                     ("steering", "throttle", "ch3", "initialized", "five_channel", "aux", "sending")})
+                                     ("steering", "throttle", "ch3",
+                                      "initializing", "five_channel",
+                                      "aux", "no_signal")})
 
     def start(self) -> None:
         self.thread.start()
@@ -43,7 +47,8 @@ class Simulation:
         while not self._stop:
             if self.mcu.cpu.fault:
                 time.sleep(0.05)
-                wall0, sim0 = time.perf_counter(), self.mcu.cycles * 1000 / self.mcu.main_clock
+                wall0 = time.perf_counter()
+                sim0 = self.mcu.cycles * 1000 / self.mcu.main_clock
                 continue
             with self.lock:
                 self.board.pump()
@@ -55,7 +60,8 @@ class Simulation:
                 time.sleep(target - elapsed)
             if elapsed > 0.5:
                 self.measured_speed = (sim_ms - sim0) / 1000.0 / elapsed
-                wall0, sim0 = time.perf_counter(), sim_ms
+                wall0 = time.perf_counter()
+                sim0 = sim_ms
 
     def snapshot(self) -> dict:
         with self.lock:
@@ -67,5 +73,6 @@ class Simulation:
         with self.lock:
             b = self.board
             new = min(b.console_seq - seq, len(b.console))
-            data = bytes(list(b.console)[len(b.console) - new:]) if new > 0 else b""
+            data = bytes(list(b.console)[
+                         len(b.console) - new:]) if new > 0 else b""
             return data.decode("latin-1"), b.console_seq

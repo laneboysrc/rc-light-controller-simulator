@@ -9,10 +9,11 @@
   <style>
     :root {
       --bg: #f4f5f7;
-      --card: #fff;
-      --fg: #1d2330;
-      --mute: #6b7280;
-      --line: #dfe3ea;
+      --card: #ffcf0d;
+      --header: #ff9900;
+      --fg: #000;
+      --mute: #000;
+      --line: #000;
       --acc: #2563eb;
       --led-off: #d6d9e0;
       --bad: #c62828;
@@ -39,7 +40,7 @@
       margin: 0;
       background: var(--bg);
       color: var(--fg);
-      font: 14px/1.4 system-ui, sans-serif;
+      font-family: system-ui, sans-serif;
     }
 
     header {
@@ -48,12 +49,11 @@
       gap: 12px;
       align-items: center;
       padding: 12px 18px;
-      border-bottom: 1px solid var(--line);
-      background: var(--card);
+      background: var(--header);
     }
 
     header h1 {
-      font-size: 16px;
+      font-size: 1.6em;
       margin: 0 auto 0 0;
     }
 
@@ -68,18 +68,14 @@
 
     .card {
       background: var(--card);
-      border: 1px solid var(--line);
       border-radius: 10px;
-      padding: 14px;
+      padding: 10px;
     }
 
     .card h2 {
       display: inline-block;
       margin: 0 0 10px;
-      font-size: 12px;
-      letter-spacing: .06em;
-      text-transform: uppercase;
-      color: var(--mute);
+      font-size: 1.2em;
     }
 
     .wide {
@@ -217,8 +213,7 @@
 <body>
   <header>
     <h1>
-      RC Light Controller Simulator <small style="color: var(--mute); font-weight: 400">Mk4 - Master / Pre-Processor
-        input</small>
+      RC Light Controller Simulator <small>Mk4 - Master / Pre-Processor input</small>
     </h1>
     <span id="clock">t = 0.000 s</span>
     <button id="reset">Reset</button>
@@ -226,7 +221,7 @@
 
   <main>
     <section class="card wide">
-      <h2>TLC5940 outputs (dot-correction → LED brightness)</h2>
+      <h2>TLC5940 outputs</h2>
       <div class="leds" id="leds"></div>
     </section>
 
@@ -246,8 +241,8 @@
       </div>
       <div class="row">
         <label>Frame</label><label style="width: auto"><input type="checkbox" id="five_channel"> 5-channel</label>
-        <label style="width: auto"><input type="checkbox" id="initialized" checked> init flag</label>
-        <label style="width: auto"><input type="checkbox" id="sending" checked> signal</label>
+        <label style="width: auto"><input type="checkbox" id="initializing" checked> init flag</label>
+        <label style="width: auto"><input type="checkbox" id="no_signal"> no signal</label>
       </div>
       <div id="auxrows" hidden>
         <div class="row">
@@ -264,7 +259,7 @@
 
     <section class="card">
       <div>
-        <h2>OUT servo output</h2> <b id="servo_us">1500</b> µs
+        <h2>Servo output</h2> <b id="servo_us">1500</b> µs
       </div>
       <div class="servo">
         <div id="servo"></div>
@@ -290,8 +285,8 @@
     el.ch3 = document.getElementById("ch3");
     el.center = document.getElementById("center");
     el.five_channel = document.getElementById("five_channel");
-    el.initialized = document.getElementById("initialized");
-    el.sending = document.getElementById("sending");
+    el.initializing = document.getElementById("initializing");
+    el.no_signal = document.getElementById("no_signal");
     el.auxrows = document.getElementById("auxrows");
     el.aux0 = document.getElementById("aux0");
     el.o_aux0 = document.getElementById("o_aux0");
@@ -330,8 +325,8 @@
         throttle: +el.throttle.value,
         ch3: channels.ch3,
         five_channel: el.five_channel.checked,
-        initialized: el.initialized.checked,
-        sending: el.sending.checked,
+        initializing: el.initializing.checked,
+        no_signal: el.no_signal.checked,
         aux: [0, 1, 2].map(
           /** Read the numeric value of an auxiliary channel. */
           (i) => +el["aux" + i].value,
@@ -346,7 +341,7 @@
       };
     }
 
-    for (const id of ["five_channel", "initialized", "sending"]) {
+    for (const id of ["five_channel", "initializing", "no_signal"]) {
       /** Update auxiliary control visibility and send the current inputs. */
       el[id].onchange = () => {
         el.auxrows.hidden = !el.five_channel.checked;

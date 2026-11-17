@@ -15,6 +15,10 @@
 			},
 			"LSP-css":
 			{
+				"enabled": true,
+			},
+			"LSP-pylsp":
+			{
 				"enabled": true
 			},
 		},

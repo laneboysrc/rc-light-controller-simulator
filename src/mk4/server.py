@@ -60,7 +60,7 @@ def make_server(sim: Simulation, host: str, port: int) -> ThreadingHTTPServer:
             for k in ("steering", "throttle"):
                 if k in d:
                     upd[k] = self._clamp(d[k])
-            for k in ("ch3", "initialized", "five_channel", "sending"):
+            for k in ("ch3", "initializing", "five_channel", "no_signal"):
                 if k in d:
                     upd[k] = bool(d[k])
             if "aux" in d and len(d["aux"]) == 3:
