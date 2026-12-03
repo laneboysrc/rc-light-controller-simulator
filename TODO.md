@@ -1,6 +1,5 @@
 * AUX types
 * Support other operating modes
-* Draggable/Customizable LEDs with loadable background image
 * Servo output shows a stylized servo
 * Connection to Configurator
 * Support Mk4S
