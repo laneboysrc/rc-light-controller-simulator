@@ -1,5 +1,4 @@
 * AUX types
-* Add Out15S
 * Support other operating modes
 * Draggable/Customizable LEDs with loadable background image
 * Servo output shows a stylized servo

@@ -24,6 +24,7 @@ Options: `--firmware PATH` (default `./firmware.bin` or `../firmware.bin`), `--p
 | SPI0 | Master; frames go to the TLC5940, SSEL0 (PIO0_3) is the XLAT latch. |
 | SCT | Register storage; the servo pulse on `OUT` is read from `MATCHREL1_H` (µs). |
 | TLC5940 | 96-bit frames latch dot-correction (brightness = DC/63); 192-bit frames would latch grayscale. |
+| OUT15S | Switched LED output. On when the LPC824 drives GPIO9 high. |
 | Boot ROM | IAP entry stubs (always `CMD_SUCCESS`, nothing is written to flash). |
 
 Pre-Processor frame (decoded from the firmware parser at `0x1D34`): `0x87, ST, TH, FLAGS[, AUX, AUX2, AUX3]`,
@@ -33,6 +34,6 @@ values are int8 −100…100; FLAGS bit0 = CH3, bit3 = 5-channel frame, bit4 = "
 
 * Not modelled (not used by this role): servo/CPPM capture via SCT input, SCT interrupts, I2C, ADC, DMA, MRT, WKT, watchdog, flash programming via IAP.
 * UART TX and SPI complete instantly (TXRDY always set); real hardware would take wire time.
-* Which LED output is which light function depends on the configuration embedded in the firmware image; the UI shows raw TLC outputs OUT0–OUT15.
+* Which LED output is which light function depends on the configuration embedded in the firmware image. The UI shows TLC outputs OUT0–OUT15 and the switched OUT15S output.
 * VPRG/BLANK/GSCLK are never driven by the firmware, so the TLC5940 model assumes full-scale grayscale.
 

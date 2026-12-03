@@ -1,4 +1,4 @@
-"""Light-controller board: wires the MCU to a TLC5940 and the Pre-Processor input."""
+"""Light-controller board: wires the MCU to the TLC5940, OUT15S, and Pre-Processor."""
 from __future__ import annotations
 
 import time
@@ -118,6 +118,7 @@ class Board:
             "t_ms": self.mcu.cycles * 1000 / self.mcu.main_clock,
             "led": self.tlc.brightness(),
             "dc": list(self.tlc.dc),
+            "out15s": bool((g.dir >> PIN_OUT15S & 1) and g.pin_level(PIN_OUT15S)),
             "servo_us": self.servo_pulse_us(),
             "gpio": [g.pin_level(p) for p in range(29)],
             "gpio_dir": g.dir,

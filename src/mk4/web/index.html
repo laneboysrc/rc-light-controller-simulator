@@ -104,8 +104,8 @@
       display: grid;
       min-height: 0;
       grid-template-columns: repeat(8, 1fr);
-      /* Keep both rows available even when every LED is positioned off the grid. */
-      grid-template-rows: repeat(2, minmax(4rem, 1fr));
+      /* Keep the rows available even when every LED is positioned off the grid. */
+      grid-template-rows: repeat(3, minmax(4rem, 1fr));
       place-items: start center;
       gap: 10px;
       padding: 8px;
@@ -143,7 +143,7 @@
     }
 
     .leds.has-background {
-      grid-template-rows: repeat(2, 1fr);
+      grid-template-rows: repeat(3, 1fr);
     }
 
     .leds.has-background > rc-led {
@@ -348,31 +348,31 @@
       }
     </style>
     <span class="lamp" aria-hidden="true"></span>
-    <slot></slot><br><span class="dc">0</span>
+    <slot></slot><br><span class="value">0</span>
   </template>
   <script>
     const ledTemplate = document.getElementById("led-template");
 
     class RcLed extends HTMLElement {
       #lamp;
-      #dotCorrection;
+      #value;
 
       constructor() {
         super();
         const root = this.attachShadow({ mode: "open" });
         root.append(ledTemplate.content.cloneNode(true));
         this.#lamp = root.querySelector(".lamp");
-        this.#dotCorrection = root.querySelector(".dc");
+        this.#value = root.querySelector(".value");
       }
 
-      /** Render the normalized brightness and the raw dot-correction value. */
-      update(brightness, dotCorrection) {
+      /** Render the normalized brightness and the displayed output value. */
+      update(brightness, value) {
         const glow = Math.pow(brightness, 0.6);
         this.#lamp.style.background =
           brightness > 0 ? `rgba(255,${(180 + 60 * glow) | 0},60,${0.15 + 0.85 * glow})` : "";
         this.#lamp.style.boxShadow =
           brightness > 0 ? `0 0 ${4 + 18 * glow}px rgba(255,200,60,${0.7 * glow})` : "";
-        this.#dotCorrection.textContent = dotCorrection;
+        this.#value.textContent = value;
       }
     }
 
@@ -409,9 +409,10 @@
     el.stat = document.getElementById("stat");
     el.console = document.getElementById("console");
 
-    const leds = Array.from({ length: 16 }, (_, i) => {
+    const tlcLedCount = 16;
+    const leds = Array.from({ length: tlcLedCount + 1 }, (_, i) => {
       const led = document.createElement("rc-led");
-      led.textContent = `OUT${i}`;
+      led.textContent = i === tlcLedCount ? "OUT15S" : `OUT${i}`;
       led.tabIndex = 0;
       led.setAttribute("aria-description", "Use the arrow keys to reposition this LED.");
       led.style.setProperty("--column", i % 8 + 1);
@@ -419,6 +420,8 @@
       el.leds.append(led);
       return led;
     });
+    const switchedLed = leds[tlcLedCount];
+    switchedLed.update(0, "Off");
 
     const ledLayoutStorageKey = "mk4.ledLayout";
     const ledPositions = new Map();
@@ -600,7 +603,8 @@
     const isLedCoordinate = (value) => Number.isFinite(value) && value >= 0 && value <= 100;
     const isLedPosition = (position) => isLedCoordinate(position?.x) && isLedCoordinate(position?.y);
     const hasLedPositions = (layout, validatePosition) =>
-      layout?.version === 1 && Array.isArray(layout.leds) && layout.leds.length === leds.length &&
+      layout?.version === 1 && Array.isArray(layout.leds) &&
+      (layout.leds.length === tlcLedCount || layout.leds.length === leds.length) &&
       layout.leds.every(validatePosition);
 
     const applyLedLayout = (background, positions) => {
@@ -749,6 +753,7 @@
       el.clock.textContent = "t = " + (s.t_ms / 1000).toFixed(3) + " s";
 
       s.led.forEach((brightness, i) => leds[i].update(brightness, s.dc[i]));
+      switchedLed.update(Number(s.out15s), s.out15s ? "On" : "Off");
 
       el.servo.style.left = (s.servo_us - 1000) / 10 + "%";
       el.servo_us.textContent = s.servo_us;
