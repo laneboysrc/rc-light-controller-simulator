@@ -291,6 +291,36 @@
       gap: 12px;
     }
 
+    #led-style-menu {
+      position: fixed;
+      inset: 0 auto auto 0;
+      width: max-content;
+      margin: 0;
+      padding: 4px;
+      color: var(--fg);
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      box-shadow: 0 4px 16px #0004;
+    }
+
+    #led-style-menu button {
+      display: block;
+      width: 100%;
+      background: transparent;
+      border-color: transparent;
+      text-align: left;
+    }
+
+    #led-style-menu button:enabled:hover {
+      border-color: var(--acc);
+    }
+
+    #led-style-menu button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
     #led-settings h2 {
       margin: 0;
       font-size: 1.2em;
@@ -516,7 +546,7 @@
       <div class="led-footer">
         <div>
           <label class="led-labels"><input type="checkbox" checked> Show LED labels and values</label>
-          <small>Press and hold an LED to configure it, or drag it to move it.</small>
+          <small>Press and hold an LED to configure it, drag to move it, or right-click to copy or paste its style.</small>
         </div>
         <button type="button" id="show-leds" hidden>Unhide all LEDs</button>
       </div>
@@ -570,6 +600,10 @@
       <pre id="console"></pre>
     </section>
   </main>
+  <div id="led-style-menu" popover="manual" role="group" aria-label="LED style">
+    <button type="button" id="copy-led-style">Copy style</button>
+    <button type="button" id="paste-led-style" disabled>Paste style</button>
+  </div>
   <template id="led-template">
     <style>
       :host {
@@ -689,7 +723,7 @@
       led.tabIndex = 0;
       led.setAttribute("role", "button");
       led.setAttribute("aria-haspopup", "dialog");
-      led.setAttribute("aria-description", "Press Enter or Space to configure this LED. Use the arrow keys to reposition it.");
+      led.setAttribute("aria-description", "Press Enter or Space to configure this LED, the arrow keys to move it, or Shift+F10 to copy or paste its style.");
       const positionBox = document.createElement("div");
       positionBox.className = "led-position";
       positionBox.dataset.name = led.textContent;
@@ -857,11 +891,6 @@
       if (wasHidden && focusShow) el.showLeds.focus();
     };
     document.getElementById("close-led-settings").onclick = () => closeLedSettings();
-    document.addEventListener("keydown", (event) => {
-      if (!el.ledSettings.open || event.key !== "Escape" || event.defaultPrevented) return;
-      event.preventDefault();
-      closeLedSettings();
-    });
 
     el.showLeds.onclick = () => {
       const hiddenLeds = leds.filter((led) => led.hidden);
@@ -1078,9 +1107,69 @@
       ledDrag = undefined;
     };
 
-    el.leds.oncontextmenu = (event) => {
-      if (ledDrag || ledSizeDrag) event.preventDefault();
+    const ledStyleMenu = document.getElementById("led-style-menu");
+    const copyLedStyle = document.getElementById("copy-led-style");
+    const pasteLedStyle = document.getElementById("paste-led-style");
+    let ledStyleTarget;
+    let ledStyleClipboard;
+
+    const closeLedStyleMenu = () => {
+      const restoreFocus = ledStyleMenu.contains(document.activeElement);
+      ledStyleMenu.hidePopover();
+      if (restoreFocus) ledStyleTarget.focus({ preventScroll: true });
     };
+
+    const openLedStyleMenu = (led, x, y) => {
+      if (el.ledSettings.open) closeLedSettings(false);
+      if (ledStyleMenu.matches(":popover-open")) ledStyleMenu.hidePopover();
+      ledStyleTarget = led;
+      pasteLedStyle.disabled = !ledStyleClipboard;
+      led.focus({ preventScroll: true });
+      ledStyleMenu.showPopover();
+      const { width, height } = ledStyleMenu.getBoundingClientRect();
+      const viewport = document.documentElement;
+      ledStyleMenu.style.left = `${Math.max(0, Math.min(x, viewport.clientWidth - width - 4))}px`;
+      ledStyleMenu.style.top = `${Math.max(0, Math.min(y, viewport.clientHeight - height - 4))}px`;
+      copyLedStyle.focus({ preventScroll: true });
+    };
+
+    copyLedStyle.onclick = () => {
+      const { hidden, ...style } = ledSettings.get(ledStyleTarget) ?? defaultLedSettings;
+      ledStyleClipboard = style;
+      closeLedStyleMenu();
+    };
+
+    pasteLedStyle.onclick = () => {
+      if (!ledStyleClipboard) return;
+      configureLed(ledStyleTarget, { ...ledStyleClipboard, hidden: ledStyleTarget.hidden });
+      saveLedLayoutToStorage();
+      closeLedStyleMenu();
+    };
+
+    el.leds.oncontextmenu = (event) => {
+      const led = event.target.closest("rc-led");
+      if (!led && !ledDrag && !ledSizeDrag) return;
+      event.preventDefault();
+      if (led && !ledDrag && !ledSizeDrag) openLedStyleMenu(led, event.clientX, event.clientY);
+    };
+
+    // Dismiss on a new press, so releasing the right button that opened the menu leaves it open.
+    document.addEventListener("pointerdown", (event) => {
+      if (!ledStyleMenu.contains(event.target) && ledStyleMenu.matches(":popover-open")) {
+        closeLedStyleMenu();
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (ledStyleMenu.matches(":popover-open")) {
+        event.preventDefault();
+        closeLedStyleMenu();
+      } else if (el.ledSettings.open) {
+        event.preventDefault();
+        closeLedSettings();
+      }
+    });
 
     document.addEventListener("click", (event) => {
       if (el.ledSettings.contains(event.target) || el.ledSelection.contains(event.target)) return;
@@ -1111,6 +1200,12 @@
     el.leds.onkeydown = (event) => {
       const led = event.target.closest("rc-led");
       if (!led) return;
+      if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+        event.preventDefault();
+        const { left, bottom } = led.lampBounds;
+        openLedStyleMenu(led, left, bottom);
+        return;
+      }
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
         if (!event.repeat) openLedSettings(led);
