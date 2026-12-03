@@ -82,17 +82,34 @@
       grid-column: 1/-1;
     }
 
+    .led-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px 12px;
+      margin-bottom: 10px;
+    }
+
+    .led-toolbar h2 {
+      margin: 0 auto 0 0;
+    }
+
+    .led-toolbar input {
+      max-width: 100%;
+    }
+
     .leds {
       --mute: #000;
       position: relative;
       display: grid;
       aspect-ratio: 16 / 9;
+      min-height: 0;
       grid-template-columns: repeat(8, 1fr);
       grid-template-rows: repeat(2, 1fr);
       place-items: start center;
       gap: 10px;
       padding: 8px;
-      background: #fff;
+      background: #fff center / contain no-repeat border-box;
       border: 1px solid #000;
       border-radius: 6px;
     }
@@ -123,6 +140,10 @@
 
     .leds > rc-led:active {
       cursor: grabbing;
+    }
+
+    .leds.has-background > rc-led {
+      text-shadow: 0 0 2px #fff, 0 0 4px #fff, 0 0 6px #fff;
     }
 
     .row {
@@ -242,7 +263,10 @@
 
   <main>
     <section class="card wide">
-      <h2>TLC5940 outputs</h2>
+      <div class="led-toolbar">
+        <h2>TLC5940 outputs</h2>
+        <label>Background image <input type="file" id="led-background" accept="image/*"></label>
+      </div>
       <div class="leds" id="leds"></div>
     </section>
 
@@ -349,6 +373,7 @@
     el.clock = document.getElementById("clock");
     el.reset = document.getElementById("reset");
     el.leds = document.getElementById("leds");
+    el.ledBackground = document.getElementById("led-background");
     el.steering = document.getElementById("steering");
     el.o_steering = document.getElementById("o_steering");
     el.throttle = document.getElementById("throttle");
@@ -380,6 +405,43 @@
       el.leds.append(led);
       return led;
     });
+
+    let ledBackgroundUrl;
+    let ledBackgroundRequest = 0;
+
+    /** Decode the selected image before updating the panel. */
+    el.ledBackground.onchange = async () => {
+      const request = ++ledBackgroundRequest;
+      const picker = el.ledBackground;
+      const file = picker.files[0];
+      picker.setCustomValidity("");
+      if (!file) return;
+
+      const url = URL.createObjectURL(file);
+      const image = new Image();
+      image.src = url;
+      try {
+        await image.decode();
+        if (request !== ledBackgroundRequest) return;
+        if (!image.naturalWidth || !image.naturalHeight) {
+          throw new Error("Image has no intrinsic dimensions");
+        }
+
+        el.leds.style.backgroundImage = `url("${url}")`;
+        el.leds.style.aspectRatio = `${image.naturalWidth} / ${image.naturalHeight}`;
+        el.leds.classList.add("has-background");
+        if (ledBackgroundUrl) URL.revokeObjectURL(ledBackgroundUrl);
+        ledBackgroundUrl = url;
+      } catch {
+        if (request !== ledBackgroundRequest) return;
+
+        picker.value = "";
+        picker.setCustomValidity("Choose an image file the browser can open.");
+        picker.reportValidity();
+      } finally {
+        if (url !== ledBackgroundUrl) URL.revokeObjectURL(url);
+      }
+    };
 
     let ledDrag;
 
