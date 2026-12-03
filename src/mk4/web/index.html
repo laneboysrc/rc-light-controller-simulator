@@ -84,12 +84,45 @@
 
     .leds {
       --mute: #000;
+      position: relative;
       display: grid;
+      aspect-ratio: 16 / 9;
       grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      place-items: start center;
       gap: 10px;
       padding: 8px;
       background: #fff;
       border: 1px solid #000;
+      border-radius: 6px;
+    }
+
+    .leds > rc-led {
+      grid-column: var(--column);
+      grid-row: var(--row);
+      width: max-content;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .leds > rc-led.positioned {
+      position: absolute;
+      grid-area: auto;
+      place-self: start;
+      left: var(--x);
+      top: var(--y);
+      /* The offsets use the panel's size and the translation uses the LED's size. */
+      translate: calc(0% - var(--x)) calc(0% - var(--y));
+      z-index: 1;
+    }
+
+    .leds > rc-led:focus {
+      z-index: 2;
+    }
+
+    .leds > rc-led:active {
+      cursor: grabbing;
     }
 
     .row {
@@ -340,9 +373,74 @@
     const leds = Array.from({ length: 16 }, (_, i) => {
       const led = document.createElement("rc-led");
       led.textContent = `OUT${i}`;
+      led.tabIndex = 0;
+      led.setAttribute("aria-description", "Use the arrow keys to reposition this LED.");
+      led.style.setProperty("--column", i % 8 + 1);
+      led.style.setProperty("--row", Math.floor(i / 8) + 1);
       el.leds.append(led);
       return led;
     });
+
+    let ledDrag;
+
+    /** Express the requested position as a percentage of the LED's available travel. */
+    const travelPercent = (offset, travel) =>
+      travel > 0 ? Math.min(100, Math.max(0, 100 * offset / travel)) : 0;
+
+    /** Place the LED at the given viewport coordinates, clamped to the panel. */
+    const placeLed = (led, left, top) => {
+      const panel = el.leds.getBoundingClientRect();
+      const rect = led.getBoundingClientRect();
+      const x = travelPercent(left - panel.left - el.leds.clientLeft, el.leds.clientWidth - rect.width);
+      const y = travelPercent(top - panel.top - el.leds.clientTop, el.leds.clientHeight - rect.height);
+      led.style.setProperty("--x", `${x}%`);
+      led.style.setProperty("--y", `${y}%`);
+      led.classList.add("positioned");
+    };
+
+    /** Track a drag even when the pointer passes outside the panel. */
+    el.leds.onpointerdown = (event) => {
+      const led = event.target.closest("rc-led");
+      if (!led || event.button !== 0 || ledDrag) return;
+
+      const rect = led.getBoundingClientRect();
+      ledDrag = {
+        led,
+        pointerId: event.pointerId,
+        offsetX: event.clientX - rect.left,
+        offsetY: event.clientY - rect.top,
+      };
+      led.focus({ preventScroll: true });
+      led.setPointerCapture(event.pointerId);
+    };
+
+    el.leds.onpointermove = (event) => {
+      if (ledDrag?.pointerId !== event.pointerId) return;
+
+      const { led, offsetX, offsetY } = ledDrag;
+      placeLed(led, event.clientX - offsetX, event.clientY - offsetY);
+    };
+
+    el.leds.onlostpointercapture = (event) => {
+      if (ledDrag?.pointerId === event.pointerId) ledDrag = undefined;
+    };
+
+    const ledSteps = new Map([
+      ["ArrowLeft", [-5, 0]],
+      ["ArrowRight", [5, 0]],
+      ["ArrowUp", [0, -5]],
+      ["ArrowDown", [0, 5]],
+    ]);
+
+    el.leds.onkeydown = (event) => {
+      const led = event.target.closest("rc-led");
+      const step = ledSteps.get(event.key);
+      if (!led || !step) return;
+      event.preventDefault();
+
+      const rect = led.getBoundingClientRect();
+      placeLed(led, rect.left + step[0], rect.top + step[1]);
+    };
 
     /** Send a JSON body to the given endpoint and return the response promise. */
     const post = (url, body) =>
