@@ -123,6 +123,18 @@
       margin-top: 8px;
     }
 
+    .led-background-transparency {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+      margin-bottom: 6px;
+    }
+
+    .leds.has-background + .led-footer .led-background-transparency {
+      display: flex;
+    }
+
     .led-labels {
       display: block;
     }
@@ -227,6 +239,10 @@
     .leds.has-background {
       width: clamp(min(16rem, 100%), var(--led-panel-width, 100%), 100%);
       grid-template-rows: repeat(3, minmax(0, 1fr));
+      /* Fade the image into the white panel without affecting the LEDs. */
+      --led-background-fade: rgb(255 255 255 / var(--led-background-transparency, 0%));
+      background-image: linear-gradient(var(--led-background-fade), var(--led-background-fade)),
+        var(--led-background-image);
       /* Draw the border inside the panel so even very wide images can set its height. */
       padding: 0;
       border: 0;
@@ -545,7 +561,10 @@
       </div>
       <div class="led-footer">
         <div>
-          <label class="led-labels"><input type="checkbox" checked> Show LED labels and values</label>
+          <label class="led-background-transparency">Background transparency
+            <input id="led-background-transparency" type="range" min="0" max="100" value="0">
+          </label>
+          <label class="led-labels"><input id="show-led-labels" type="checkbox" checked> Show LED labels and values</label>
           <small>Press and hold an LED to configure it, drag to move it, or right-click to copy or paste its style.</small>
         </div>
         <button type="button" id="show-leds" hidden>Unhide all LEDs</button>
@@ -679,10 +698,12 @@
     el.reset = document.getElementById("reset");
     el.leds = document.getElementById("leds");
     el.showLeds = document.getElementById("show-leds");
+    el.showLedLabels = document.getElementById("show-led-labels");
     el.ledSettings = document.getElementById("led-settings");
     el.ledSelection = document.getElementById("led-selection");
     el.ledResize = document.getElementById("led-resize");
     el.ledBackground = document.getElementById("led-background");
+    el.ledBackgroundTransparency = document.getElementById("led-background-transparency");
     el.saveLedLayout = document.getElementById("save-led-layout");
     el.loadLedLayout = document.getElementById("load-led-layout");
     el.clearLedLayout = document.getElementById("clear-led-layout");
@@ -750,6 +771,7 @@
     };
     let ledBackground = null;
     let ledLayoutRequest = 0;
+    let ledLayoutRestore;
     let ledDrag;
     let longPressedLed;
     let ledResizeDrag;
@@ -760,15 +782,24 @@
       el.ledLayoutError.hidden = !message;
     };
 
-    const saveLedLayoutToStorage = () => {
-      const layout = {
-        version: 1,
-        background: ledBackground,
-        leds: leds.map((led) => ledPositions.get(led) ?? null),
-        ledSettings: leds.map((led) => ledSettings.get(led) ?? null),
-      };
+    const getLedLayout = (background, fallbackPosition = () => null) => ({
+      version: 1,
+      background,
+      backgroundTransparency: el.ledBackgroundTransparency.valueAsNumber,
+      showLedLabels: el.showLedLabels.checked,
+      leds: leds.map((led) => ledPositions.get(led) ?? fallbackPosition(led)),
+      ledSettings: leds.map((led) => ledSettings.get(led) ?? null),
+    });
+
+    const saveLedLayoutToStorage = async () => {
+      if (ledLayoutRestore) {
+        // Keep the saved image if a control changes while it is decoding.
+        const request = ledLayoutRequest;
+        await ledLayoutRestore;
+        if (request !== ledLayoutRequest) return;
+      }
       try {
-        localStorage.setItem(ledLayoutStorageKey, JSON.stringify(layout));
+        localStorage.setItem(ledLayoutStorageKey, JSON.stringify(getLedLayout(ledBackground)));
       } catch {
         showLedLayoutError("Could not save the layout in browser storage. You can still save it as a JSON file.");
       }
@@ -933,11 +964,18 @@
     const setLedBackground = (background) => {
       ledResizeDrag = undefined;
       ledBackground = background;
-      el.leds.style.backgroundImage = background ? `url("${background.url}")` : "";
+      el.leds.style.setProperty("--led-background-image", background ? `url("${background.url}")` : "");
       el.leds.style.aspectRatio = background ? `${background.width} / ${background.height}` : "";
       el.leds.classList.toggle("has-background", Boolean(background));
       if (!background) el.leds.style.removeProperty("--led-panel-width");
     };
+
+    const updateLedBackgroundTransparency = () => {
+      el.leds.style.setProperty("--led-background-transparency", `${el.ledBackgroundTransparency.value}%`);
+    };
+    el.ledBackgroundTransparency.oninput = updateLedBackgroundTransparency;
+    el.ledBackgroundTransparency.onchange = saveLedLayoutToStorage;
+    el.showLedLabels.onchange = saveLedLayoutToStorage;
 
     el.ledBackground.onchange = async () => {
       const file = el.ledBackground.files[0];
@@ -1227,12 +1265,8 @@
       const filename = window.prompt("Save layout as", lastLedLayoutFilename)?.trim();
       if (!filename) return;
 
-      const layout = {
-        version: 1,
-        background: ledBackground?.url ?? null,
-        leds: leds.map((led) => ledPositions.get(led) ?? ledPositionAt(led.parentElement.getBoundingClientRect())),
-        ledSettings: leds.map((led) => ledSettings.get(led) ?? null),
-      };
+      const layout = getLedLayout(ledBackground?.url ?? null,
+        (led) => ledPositionAt(led.parentElement.getBoundingClientRect()));
       const file = new Blob([JSON.stringify(layout, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(file);
       const link = document.createElement("a");
@@ -1246,6 +1280,7 @@
     el.loadLedLayout.onclick = () => el.ledLayoutFile.click();
 
     const isLedCoordinate = (value) => Number.isFinite(value) && value >= 0 && value <= 100;
+    const isTransparency = (value) => Number.isInteger(value) && isLedCoordinate(value);
     const isLedPosition = (position) => isLedCoordinate(position?.x) && isLedCoordinate(position?.y);
     const isLedSize = (value) => Number.isInteger(value) && value === clampLedSize(value);
     const isLedColor = (value) => typeof value === "string" && /^#[\da-f]{6}$/i.test(value);
@@ -1254,22 +1289,28 @@
       isLedSize(settings.width) && isLedSize(settings.height) && isLedColor(settings.onColor) &&
       (settings.offColor === null || isLedColor(settings.offColor) ||
         (settings.offColor === "transparent" && settings.offTransparency === undefined)) &&
-      (settings.offTransparency === undefined ||
-        (Number.isInteger(settings.offTransparency) && isLedCoordinate(settings.offTransparency))) &&
+      (settings.offTransparency === undefined || isTransparency(settings.offTransparency)) &&
       typeof settings.hidden === "boolean"
     );
     const isLedLayout = (layout, validatePosition) =>
       layout?.version === 1 && Array.isArray(layout.leds) &&
       (layout.leds.length === tlcLedCount || layout.leds.length === leds.length) &&
       layout.leds.every(validatePosition) &&
+      (layout.backgroundTransparency === undefined || isTransparency(layout.backgroundTransparency)) &&
+      (layout.showLedLabels === undefined || typeof layout.showLedLabels === "boolean") &&
       (layout.ledSettings === undefined || (Array.isArray(layout.ledSettings) &&
         layout.ledSettings.length === layout.leds.length && layout.ledSettings.every(isLedSetting)));
 
-    const applyLedLayout = (background, positions, settings = []) => {
+    const applyLedLayout = (background, {
+      leds: positions = [], ledSettings: settings = [], backgroundTransparency = 0, showLedLabels = true,
+    } = {}) => {
       if (el.ledSettings.open) closeLedSettings(false);
       clearTimeout(ledDrag?.settingsTimer);
       ledDrag = undefined;
       setLedBackground(background);
+      el.ledBackgroundTransparency.value = backgroundTransparency;
+      updateLedBackgroundTransparency();
+      el.showLedLabels.checked = showLedLabels;
       leds.forEach((led, i) => {
         placeLed(led, positions[i]);
         const setting = settings[i];
@@ -1300,7 +1341,7 @@
         const background = await decodeLedBackground(layout.background);
         if (request !== ledLayoutRequest) return;
 
-        applyLedLayout(background, layout.leds, layout.ledSettings);
+        applyLedLayout(background, layout);
         saveLedLayoutToStorage();
       } catch {
         if (request === ledLayoutRequest) {
@@ -1312,7 +1353,7 @@
     el.clearLedLayout.onclick = () => {
       ++ledLayoutRequest;
       showLedLayoutError("");
-      applyLedLayout(null, []);
+      applyLedLayout(null);
       try {
         localStorage.removeItem(ledLayoutStorageKey);
       } catch {
@@ -1331,7 +1372,7 @@
         if (!isLedLayout(layout, (position) => position === null || isLedPosition(position))) {
           throw new Error("Invalid saved LED layout");
         }
-        applyLedLayout(null, layout.leds, layout.ledSettings);
+        applyLedLayout(null, layout);
         if (layout.background === null) return;
 
         const background = await decodeLedBackground(layout.background?.url);
@@ -1343,7 +1384,7 @@
       }
     };
 
-    restoreLedLayout();
+    ledLayoutRestore = restoreLedLayout().finally(() => { ledLayoutRestore = undefined; });
 
     /** Send a JSON body to the given endpoint and return the response promise. */
     const post = (url, body) =>
