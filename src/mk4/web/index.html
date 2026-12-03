@@ -88,22 +88,6 @@
       gap: 10px;
     }
 
-    .led {
-      text-align: center;
-      font-size: 11px;
-      color: var(--mute);
-    }
-
-    .led i {
-      display: block;
-      width: 34px;
-      height: 34px;
-      margin: 0 auto 4px;
-      border-radius: 50%;
-      background: var(--led-off);
-      border: 1px solid var(--line);
-    }
-
     .row {
       display: flex;
       align-items: center;
@@ -273,7 +257,57 @@
       <pre id="console"></pre>
     </section>
   </main>
+  <template id="led-template">
+    <style>
+      :host {
+        display: block;
+        text-align: center;
+        font-size: 11px;
+        color: var(--mute, inherit);
+      }
+
+      .lamp {
+        display: block;
+        box-sizing: border-box;
+        width: 34px;
+        height: 34px;
+        margin: 0 auto 4px;
+        border-radius: 50%;
+        background: var(--led-off, #d6d9e0);
+        border: 1px solid var(--line, currentColor);
+      }
+    </style>
+    <span class="lamp" aria-hidden="true"></span>
+    <slot></slot><br><span class="dc">0</span>
+  </template>
   <script>
+    const ledTemplate = document.getElementById("led-template");
+
+    class RcLed extends HTMLElement {
+      #lamp;
+      #dotCorrection;
+
+      constructor() {
+        super();
+        const root = this.attachShadow({ mode: "open" });
+        root.append(ledTemplate.content.cloneNode(true));
+        this.#lamp = root.querySelector(".lamp");
+        this.#dotCorrection = root.querySelector(".dc");
+      }
+
+      /** Render the normalized brightness and the raw dot-correction value. */
+      update(brightness, dotCorrection) {
+        const glow = Math.pow(brightness, 0.6);
+        this.#lamp.style.background =
+          brightness > 0 ? `rgba(255,${(180 + 60 * glow) | 0},60,${0.15 + 0.85 * glow})` : "";
+        this.#lamp.style.boxShadow =
+          brightness > 0 ? `0 0 ${4 + 18 * glow}px rgba(255,200,60,${0.7 * glow})` : "";
+        this.#dotCorrection.textContent = dotCorrection;
+      }
+    }
+
+    customElements.define("rc-led", RcLed);
+
     const el = {};
     el.clock = document.getElementById("clock");
     el.reset = document.getElementById("reset");
@@ -299,14 +333,12 @@
     el.stat = document.getElementById("stat");
     el.console = document.getElementById("console");
 
-    for (let i = 0; i < 16; i++) {
-      el.leds.insertAdjacentHTML(
-        "beforeend",
-        `<div class="led"><i id="l${i}"></i>OUT${i}<br><span id="d${i}">0</span></div>`,
-      );
-      el["l" + i] = document.getElementById("l" + i);
-      el["d" + i] = document.getElementById("d" + i);
-    }
+    const leds = Array.from({ length: 16 }, (_, i) => {
+      const led = document.createElement("rc-led");
+      led.textContent = `OUT${i}`;
+      el.leds.append(led);
+      return led;
+    });
 
     /** Send a JSON body to the given endpoint and return the response promise. */
     const post = (url, body) =>
@@ -388,18 +420,7 @@
       const s = JSON.parse(e.data);
       el.clock.textContent = "t = " + (s.t_ms / 1000).toFixed(3) + " s";
 
-      s.led.forEach(
-        /** Render one LED's brightness, glow, and dot-correction value. */
-        (v, i) => {
-          const led = el["l" + i];
-          const g = Math.pow(v, 0.6);
-          led.style.background =
-            v > 0 ? `rgba(255,${(180 + 60 * g) | 0},60,${0.15 + 0.85 * g})` : "";
-          led.style.boxShadow =
-            v > 0 ? `0 0 ${4 + 18 * g}px rgba(255,200,60,${0.7 * g})` : "none";
-          el["d" + i].textContent = s.dc[i];
-        },
-      );
+      s.led.forEach((brightness, i) => leds[i].update(brightness, s.dc[i]));
 
       el.servo.style.left = (s.servo_us - 1000) / 10 + "%";
       el.servo_us.textContent = s.servo_us;
