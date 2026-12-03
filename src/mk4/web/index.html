@@ -143,11 +143,43 @@
     }
 
     .leds.has-background {
-      grid-template-rows: repeat(3, 1fr);
+      width: clamp(min(16rem, 100%), var(--led-panel-width, 100%), 100%);
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      /* Draw the border inside the panel so even very wide images can set its height. */
+      padding: 0;
+      border: 0;
+      box-shadow: inset 0 0 0 1px #000;
     }
 
     .leds.has-background > rc-led {
       text-shadow: 0 0 2px #fff, 0 0 4px #fff, 0 0 6px #fff;
+    }
+
+    .led-resize {
+      display: none;
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      z-index: 3;
+      width: 24px;
+      height: 24px;
+      padding: 4px;
+      touch-action: none;
+      cursor: nwse-resize;
+    }
+
+    .led-resize::before {
+      content: "";
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: repeating-linear-gradient(135deg, transparent 0 3px, currentColor 3px 4px);
+      clip-path: polygon(100% 0, 100% 100%, 0 100%);
+    }
+
+    .leds.has-background > .led-resize {
+      display: block;
     }
 
     .row {
@@ -276,7 +308,10 @@
         <input type="file" id="led-layout-file" accept=".json,application/json" hidden>
       </div>
       <p class="err" id="led-layout-error" role="alert" hidden></p>
-      <div class="leds" id="leds"></div>
+      <div class="leds" id="leds">
+        <button type="button" class="led-resize" id="led-resize" aria-label="Resize LED panel"
+          aria-description="Use the arrow keys to resize the panel."></button>
+      </div>
     </section>
 
     <section class="card">
@@ -382,6 +417,7 @@
     el.clock = document.getElementById("clock");
     el.reset = document.getElementById("reset");
     el.leds = document.getElementById("leds");
+    el.ledResize = document.getElementById("led-resize");
     el.ledBackground = document.getElementById("led-background");
     el.saveLedLayout = document.getElementById("save-led-layout");
     el.loadLedLayout = document.getElementById("load-led-layout");
@@ -428,6 +464,7 @@
     let ledBackground = null;
     let ledLayoutRequest = 0;
     let ledDrag;
+    let ledResizeDrag;
 
     const showLedLayoutError = (message) => {
       el.ledLayoutError.textContent = message;
@@ -478,10 +515,12 @@
     };
 
     const setLedBackground = (background) => {
+      ledResizeDrag = undefined;
       ledBackground = background;
       el.leds.style.backgroundImage = background ? `url("${background.url}")` : "";
       el.leds.style.aspectRatio = background ? `${background.width} / ${background.height}` : "";
       el.leds.classList.toggle("has-background", Boolean(background));
+      if (!background) el.leds.style.removeProperty("--led-panel-width");
     };
 
     el.ledBackground.onchange = async () => {
@@ -501,6 +540,34 @@
           showLedLayoutError("Choose an image file the browser can open.");
         }
       }
+    };
+
+    const setLedPanelWidth = (width) => {
+      el.leds.style.setProperty("--led-panel-width", `${Math.max(0, width)}px`);
+      const actualWidth = el.leds.getBoundingClientRect().width;
+      el.leds.style.setProperty("--led-panel-width", `${actualWidth}px`);
+    };
+
+    el.ledResize.onpointerdown = (event) => {
+      if (!ledBackground || event.button !== 0 || ledResizeDrag) return;
+
+      const { width, height } = el.leds.getBoundingClientRect();
+      ledResizeDrag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, width, height };
+      el.ledResize.setPointerCapture(event.pointerId);
+    };
+
+    el.ledResize.onpointermove = (event) => {
+      if (ledResizeDrag?.pointerId !== event.pointerId) return;
+
+      const { x, y, width, height } = ledResizeDrag;
+      // Project the pointer movement onto the panel's diagonal.
+      const slope = height / width;
+      const widthChange = (event.clientX - x + (event.clientY - y) * slope) / (1 + slope ** 2);
+      setLedPanelWidth(width + widthChange);
+    };
+
+    el.ledResize.onlostpointercapture = (event) => {
+      if (ledResizeDrag?.pointerId === event.pointerId) ledResizeDrag = undefined;
     };
 
     /** Express the requested position as a percentage of the LED's available travel. */
@@ -565,6 +632,13 @@
       ["ArrowUp", [0, -5]],
       ["ArrowDown", [0, 5]],
     ]);
+
+    el.ledResize.onkeydown = (event) => {
+      const step = ledSteps.get(event.key);
+      if (!ledBackground || !step) return;
+      event.preventDefault();
+      setLedPanelWidth(el.leds.getBoundingClientRect().width + 4 * (step[0] + step[1]));
+    };
 
     el.leds.onkeydown = (event) => {
       const led = event.target.closest("rc-led");
@@ -649,8 +723,9 @@
       }
     };
 
-    /** Restore the locally saved positions and the dimensions of the decoded image. */
-    const restoreLedLayout = () => {
+    /** Restore the locally saved positions and decode the background before applying it. */
+    const restoreLedLayout = async () => {
+      const request = ++ledLayoutRequest;
       try {
         const saved = localStorage.getItem(ledLayoutStorageKey);
         if (saved === null) return;
@@ -659,14 +734,15 @@
         if (!hasLedPositions(layout, (position) => position === null || isLedPosition(position))) {
           throw new Error("Invalid saved LED positions");
         }
-        const background = layout.background;
-        if (background !== null && (!isLedImageUrl(background?.url) ||
-            !isImageDimension(background.width) || !isImageDimension(background.height))) {
-          throw new Error("Invalid saved LED background");
-        }
-        applyLedLayout(background, layout.leds);
+        applyLedLayout(null, layout.leds);
+        if (layout.background === null) return;
+
+        const background = await decodeLedBackground(layout.background?.url);
+        if (request === ledLayoutRequest) setLedBackground(background);
       } catch {
-        showLedLayoutError("Could not restore the saved LED layout from browser storage.");
+        if (request === ledLayoutRequest) {
+          showLedLayoutError("Could not restore the saved LED layout from browser storage.");
+        }
       }
     };
 
