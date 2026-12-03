@@ -115,33 +115,67 @@
       border-radius: 6px;
     }
 
-    .leds > rc-led {
+    .led-labels {
+      display: block;
+      margin-top: 8px;
+    }
+
+    .leds:has(+ .led-labels > input:not(:checked)) {
+      --led-label-display: none;
+      --led-label-gap: 0px;
+    }
+
+    .led-position {
       /* One pixel at a panel width of 1000px, scaled with the panel. */
       --led-unit: 0.1cqw;
+      --led-size: calc(34 * var(--led-unit));
+      --led-gap: calc(4 * var(--led-unit));
+      display: grid;
+      position: relative;
       grid-column: var(--column);
       grid-row: var(--row);
       width: max-content;
+      min-width: var(--led-size);
+      font-size: calc(11 * var(--led-unit));
+      pointer-events: none;
+    }
+
+    .led-position::before {
+      /* Keep the positioning box sized for the labeled LED in both modes. */
+      content: attr(data-name) "\A" attr(data-value);
+      margin-top: calc(var(--led-size) + var(--led-gap));
+      white-space: pre;
+      visibility: hidden;
+    }
+
+    .led-position > rc-led {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      translate: -50%;
+      width: max-content;
       cursor: grab;
+      pointer-events: auto;
       touch-action: none;
       user-select: none;
     }
 
-    .leds > rc-led.positioned {
+    .led-position.positioned {
       position: absolute;
       grid-area: auto;
       place-self: start;
       left: var(--x);
       top: var(--y);
-      /* The offsets use the panel's size and the translation uses the LED's size. */
+      /* The offsets use the panel's size and the translation uses the positioning box. */
       translate: calc(0% - var(--x)) calc(0% - var(--y));
       z-index: 1;
     }
 
-    .leds > rc-led:focus {
+    .led-position:focus-within {
       z-index: 2;
     }
 
-    .leds > rc-led:active {
+    .led-position > rc-led:active {
       cursor: grabbing;
     }
 
@@ -155,7 +189,7 @@
       box-shadow: inset 0 0 0 1px #000;
     }
 
-    .leds.has-background > rc-led {
+    .leds.has-background rc-led {
       text-shadow: 0 0 calc(2 * var(--led-unit)) #fff,
         0 0 calc(4 * var(--led-unit)) #fff,
         0 0 calc(6 * var(--led-unit)) #fff;
@@ -317,6 +351,7 @@
         <button type="button" class="led-resize" id="led-resize" aria-label="Resize LED panel"
           aria-description="Use the arrow keys to resize the panel."></button>
       </div>
+      <label class="led-labels"><input type="checkbox" checked> Show LED labels and values</label>
     </section>
 
     <section class="card">
@@ -372,23 +407,26 @@
       :host {
         display: block;
         text-align: center;
-        font-size: calc(11 * var(--led-unit));
         color: var(--mute, inherit);
       }
 
       .lamp {
         display: block;
         box-sizing: border-box;
-        width: calc(34 * var(--led-unit));
-        height: calc(34 * var(--led-unit));
-        margin: 0 auto calc(4 * var(--led-unit));
+        width: var(--led-size);
+        height: var(--led-size);
+        margin: 0 auto var(--led-label-gap, var(--led-gap));
         border-radius: 50%;
         background: var(--led-off, #d6d9e0);
         border: var(--led-unit) solid var(--line, currentColor);
       }
+
+      .label {
+        display: var(--led-label-display, inline);
+      }
     </style>
     <span class="lamp" aria-hidden="true"></span>
-    <slot></slot><br><span class="value">0</span>
+    <span class="label"><slot></slot><br><span class="value">0</span></span>
   </template>
   <script>
     const ledTemplate = document.getElementById("led-template");
@@ -413,6 +451,8 @@
         this.#lamp.style.boxShadow =
           brightness > 0 ? `0 0 calc(${4 + 18 * glow} * var(--led-unit)) rgba(255,200,60,${0.7 * glow})` : "";
         this.#value.textContent = value;
+        const title = `${this.textContent}: ${value}`;
+        if (this.title !== title) this.title = title;
       }
     }
 
@@ -450,19 +490,30 @@
     el.stat = document.getElementById("stat");
     el.console = document.getElementById("console");
 
+    const updateLed = (led, brightness, value) => {
+      led.update(brightness, value);
+      const positionBox = led.parentElement;
+      const labelValue = String(value);
+      if (positionBox.dataset.value !== labelValue) positionBox.dataset.value = labelValue;
+    };
+
     const tlcLedCount = 16;
     const leds = Array.from({ length: tlcLedCount + 1 }, (_, i) => {
       const led = document.createElement("rc-led");
       led.textContent = i === tlcLedCount ? "OUT15S" : `OUT${i}`;
       led.tabIndex = 0;
       led.setAttribute("aria-description", "Use the arrow keys to reposition this LED.");
-      led.style.setProperty("--column", i % 8 + 1);
-      led.style.setProperty("--row", Math.floor(i / 8) + 1);
-      el.leds.append(led);
+      const positionBox = document.createElement("div");
+      positionBox.className = "led-position";
+      positionBox.dataset.name = led.textContent;
+      positionBox.style.setProperty("--column", i % 8 + 1);
+      positionBox.style.setProperty("--row", Math.floor(i / 8) + 1);
+      positionBox.append(led);
+      updateLed(led, 0, i === tlcLedCount ? "Off" : 0);
+      el.leds.append(positionBox);
       return led;
     });
     const switchedLed = leds[tlcLedCount];
-    switchedLed.update(0, "Off");
 
     const ledLayoutStorageKey = "mk4.ledLayout";
     const ledPositions = new Map();
@@ -588,17 +639,18 @@
     };
 
     const placeLed = (led, position) => {
+      const positionBox = led.parentElement;
       if (!position) {
         ledPositions.delete(led);
-        led.style.removeProperty("--x");
-        led.style.removeProperty("--y");
-        led.classList.remove("positioned");
+        positionBox.style.removeProperty("--x");
+        positionBox.style.removeProperty("--y");
+        positionBox.classList.remove("positioned");
         return;
       }
       ledPositions.set(led, position);
-      led.style.setProperty("--x", `${position.x}%`);
-      led.style.setProperty("--y", `${position.y}%`);
-      led.classList.add("positioned");
+      positionBox.style.setProperty("--x", `${position.x}%`);
+      positionBox.style.setProperty("--y", `${position.y}%`);
+      positionBox.classList.add("positioned");
     };
 
     /** Track a drag even when the pointer passes outside the panel. */
@@ -606,7 +658,7 @@
       const led = event.target.closest("rc-led");
       if (!led || event.button !== 0 || ledDrag) return;
 
-      const rect = led.getBoundingClientRect();
+      const rect = led.parentElement.getBoundingClientRect();
       ledDrag = {
         led,
         pointerId: event.pointerId,
@@ -621,7 +673,8 @@
       if (ledDrag?.pointerId !== event.pointerId) return;
 
       const { led, offsetX, offsetY } = ledDrag;
-      placeLed(led, ledPositionAt(led.getBoundingClientRect(), event.clientX - offsetX, event.clientY - offsetY));
+      const rect = led.parentElement.getBoundingClientRect();
+      placeLed(led, ledPositionAt(rect, event.clientX - offsetX, event.clientY - offsetY));
       ledDrag.moved = true;
     };
 
@@ -651,7 +704,7 @@
       if (!led || !step) return;
       event.preventDefault();
 
-      const rect = led.getBoundingClientRect();
+      const rect = led.parentElement.getBoundingClientRect();
       placeLed(led, ledPositionAt(rect, rect.left + step[0], rect.top + step[1]));
       saveLedLayoutToStorage();
     };
@@ -665,7 +718,7 @@
       const layout = {
         version: 1,
         background: ledBackground?.url ?? null,
-        leds: leds.map((led) => ledPositions.get(led) ?? ledPositionAt(led.getBoundingClientRect())),
+        leds: leds.map((led) => ledPositions.get(led) ?? ledPositionAt(led.parentElement.getBoundingClientRect())),
       };
       const file = new Blob([JSON.stringify(layout, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(file);
@@ -833,8 +886,8 @@
       const s = JSON.parse(e.data);
       el.clock.textContent = "t = " + (s.t_ms / 1000).toFixed(3) + " s";
 
-      s.led.forEach((brightness, i) => leds[i].update(brightness, s.dc[i]));
-      switchedLed.update(Number(s.out15s), s.out15s ? "On" : "Off");
+      s.led.forEach((brightness, i) => updateLed(leds[i], brightness, s.dc[i]));
+      updateLed(switchedLed, Number(s.out15s), s.out15s ? "On" : "Off");
 
       el.servo.style.left = (s.servo_us - 1000) / 10 + "%";
       el.servo_us.textContent = s.servo_us;
