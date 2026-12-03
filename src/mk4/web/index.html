@@ -102,10 +102,10 @@
       --mute: #000;
       position: relative;
       display: grid;
-      aspect-ratio: 16 / 9;
       min-height: 0;
       grid-template-columns: repeat(8, 1fr);
-      grid-template-rows: repeat(2, 1fr);
+      /* Keep both rows available even when every LED is positioned off the grid. */
+      grid-template-rows: repeat(2, minmax(4rem, 1fr));
       place-items: start center;
       gap: 10px;
       padding: 8px;
@@ -140,6 +140,10 @@
 
     .leds > rc-led:active {
       cursor: grabbing;
+    }
+
+    .leds.has-background {
+      grid-template-rows: repeat(2, 1fr);
     }
 
     .leds.has-background > rc-led {
@@ -266,7 +270,12 @@
       <div class="led-toolbar">
         <h2>TLC5940 outputs</h2>
         <label>Background image <input type="file" id="led-background" accept="image/*"></label>
+        <button type="button" id="save-led-layout">Save layout</button>
+        <button type="button" id="load-led-layout">Load layout</button>
+        <button type="button" id="clear-led-layout">Clear layout</button>
+        <input type="file" id="led-layout-file" accept=".json,application/json" hidden>
       </div>
+      <p class="err" id="led-layout-error" role="alert" hidden></p>
       <div class="leds" id="leds"></div>
     </section>
 
@@ -374,6 +383,11 @@
     el.reset = document.getElementById("reset");
     el.leds = document.getElementById("leds");
     el.ledBackground = document.getElementById("led-background");
+    el.saveLedLayout = document.getElementById("save-led-layout");
+    el.loadLedLayout = document.getElementById("load-led-layout");
+    el.clearLedLayout = document.getElementById("clear-led-layout");
+    el.ledLayoutFile = document.getElementById("led-layout-file");
+    el.ledLayoutError = document.getElementById("led-layout-error");
     el.steering = document.getElementById("steering");
     el.o_steering = document.getElementById("o_steering");
     el.throttle = document.getElementById("throttle");
@@ -406,57 +420,109 @@
       return led;
     });
 
-    let ledBackgroundUrl;
-    let ledBackgroundRequest = 0;
+    const ledLayoutStorageKey = "mk4.ledLayout";
+    const ledPositions = new Map();
+    let ledBackground = null;
+    let ledLayoutRequest = 0;
+    let ledDrag;
 
-    /** Decode the selected image before updating the panel. */
-    el.ledBackground.onchange = async () => {
-      const request = ++ledBackgroundRequest;
-      const picker = el.ledBackground;
-      const file = picker.files[0];
-      picker.setCustomValidity("");
-      if (!file) return;
+    const showLedLayoutError = (message) => {
+      el.ledLayoutError.textContent = message;
+      el.ledLayoutError.hidden = !message;
+    };
 
-      const url = URL.createObjectURL(file);
-      const image = new Image();
-      image.src = url;
+    const saveLedLayoutToStorage = () => {
+      const layout = {
+        version: 1,
+        background: ledBackground,
+        leds: leds.map((led) => ledPositions.get(led) ?? null),
+      };
       try {
-        await image.decode();
-        if (request !== ledBackgroundRequest) return;
-        if (!image.naturalWidth || !image.naturalHeight) {
-          throw new Error("Image has no intrinsic dimensions");
-        }
-
-        el.leds.style.backgroundImage = `url("${url}")`;
-        el.leds.style.aspectRatio = `${image.naturalWidth} / ${image.naturalHeight}`;
-        el.leds.classList.add("has-background");
-        if (ledBackgroundUrl) URL.revokeObjectURL(ledBackgroundUrl);
-        ledBackgroundUrl = url;
+        localStorage.setItem(ledLayoutStorageKey, JSON.stringify(layout));
       } catch {
-        if (request !== ledBackgroundRequest) return;
-
-        picker.value = "";
-        picker.setCustomValidity("Choose an image file the browser can open.");
-        picker.reportValidity();
-      } finally {
-        if (url !== ledBackgroundUrl) URL.revokeObjectURL(url);
+        showLedLayoutError("Could not save the layout in browser storage. You can still save it as a JSON file.");
       }
     };
 
-    let ledDrag;
+    const readImageData = (file) => new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(file.type.startsWith("image/") ? file : file.slice());
+    });
+
+    const isLedImageUrl = (url) =>
+      typeof url === "string" &&
+      /^data:(?:image\/[\w.+-]+|application\/octet-stream);base64,[A-Za-z0-9+/]+={0,2}$/i.test(url);
+
+    const isImageDimension = (size) => Number.isInteger(size) && size > 0;
+
+    /** Validate and decode an embedded image before applying it to the panel. */
+    const decodeLedBackground = async (url) => {
+      if (url === null) return null;
+      if (!isLedImageUrl(url)) {
+        throw new Error("Expected embedded image data");
+      }
+
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const { naturalWidth: width, naturalHeight: height } = image;
+      if (!isImageDimension(width) || !isImageDimension(height)) {
+        throw new Error("Image has no intrinsic dimensions");
+      }
+      return { url, width, height };
+    };
+
+    const setLedBackground = (background) => {
+      ledBackground = background;
+      el.leds.style.backgroundImage = background ? `url("${background.url}")` : "";
+      el.leds.style.aspectRatio = background ? `${background.width} / ${background.height}` : "";
+      el.leds.classList.toggle("has-background", Boolean(background));
+    };
+
+    el.ledBackground.onchange = async () => {
+      const file = el.ledBackground.files[0];
+      if (!file) return;
+
+      const request = ++ledLayoutRequest;
+      showLedLayoutError("");
+      try {
+        const background = await decodeLedBackground(await readImageData(file));
+        if (request !== ledLayoutRequest) return;
+        setLedBackground(background);
+        saveLedLayoutToStorage();
+      } catch {
+        if (request === ledLayoutRequest) {
+          el.ledBackground.value = "";
+          showLedLayoutError("Choose an image file the browser can open.");
+        }
+      }
+    };
 
     /** Express the requested position as a percentage of the LED's available travel. */
     const travelPercent = (offset, travel) =>
       travel > 0 ? Math.min(100, Math.max(0, 100 * offset / travel)) : 0;
 
-    /** Place the LED at the given viewport coordinates, clamped to the panel. */
-    const placeLed = (led, left, top) => {
+    /** Convert viewport coordinates into a position within the LED panel. */
+    const ledPositionAt = (rect, left = rect.left, top = rect.top) => {
       const panel = el.leds.getBoundingClientRect();
-      const rect = led.getBoundingClientRect();
       const x = travelPercent(left - panel.left - el.leds.clientLeft, el.leds.clientWidth - rect.width);
       const y = travelPercent(top - panel.top - el.leds.clientTop, el.leds.clientHeight - rect.height);
-      led.style.setProperty("--x", `${x}%`);
-      led.style.setProperty("--y", `${y}%`);
+      return { x, y };
+    };
+
+    const placeLed = (led, position) => {
+      if (!position) {
+        ledPositions.delete(led);
+        led.style.removeProperty("--x");
+        led.style.removeProperty("--y");
+        led.classList.remove("positioned");
+        return;
+      }
+      ledPositions.set(led, position);
+      led.style.setProperty("--x", `${position.x}%`);
+      led.style.setProperty("--y", `${position.y}%`);
       led.classList.add("positioned");
     };
 
@@ -480,11 +546,14 @@
       if (ledDrag?.pointerId !== event.pointerId) return;
 
       const { led, offsetX, offsetY } = ledDrag;
-      placeLed(led, event.clientX - offsetX, event.clientY - offsetY);
+      placeLed(led, ledPositionAt(led.getBoundingClientRect(), event.clientX - offsetX, event.clientY - offsetY));
+      ledDrag.moved = true;
     };
 
     el.leds.onlostpointercapture = (event) => {
-      if (ledDrag?.pointerId === event.pointerId) ledDrag = undefined;
+      if (ledDrag?.pointerId !== event.pointerId) return;
+      if (ledDrag.moved) saveLedLayoutToStorage();
+      ledDrag = undefined;
     };
 
     const ledSteps = new Map([
@@ -501,8 +570,103 @@
       event.preventDefault();
 
       const rect = led.getBoundingClientRect();
-      placeLed(led, rect.left + step[0], rect.top + step[1]);
+      placeLed(led, ledPositionAt(rect, rect.left + step[0], rect.top + step[1]));
+      saveLedLayoutToStorage();
     };
+
+    let lastLedLayoutFilename = "rc-led-layout.json";
+
+    el.saveLedLayout.onclick = () => {
+      const filename = window.prompt("Save layout as", lastLedLayoutFilename)?.trim();
+      if (!filename) return;
+
+      const layout = {
+        version: 1,
+        background: ledBackground?.url ?? null,
+        leds: leds.map((led) => ledPositions.get(led) ?? ledPositionAt(led.getBoundingClientRect())),
+      };
+      const file = new Blob([JSON.stringify(layout, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = /\.json$/i.test(filename) ? filename : `${filename}.json`;
+      link.click();
+      lastLedLayoutFilename = link.download;
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    el.loadLedLayout.onclick = () => el.ledLayoutFile.click();
+
+    const isLedCoordinate = (value) => Number.isFinite(value) && value >= 0 && value <= 100;
+    const isLedPosition = (position) => isLedCoordinate(position?.x) && isLedCoordinate(position?.y);
+    const hasLedPositions = (layout, validatePosition) =>
+      layout?.version === 1 && Array.isArray(layout.leds) && layout.leds.length === leds.length &&
+      layout.leds.every(validatePosition);
+
+    const applyLedLayout = (background, positions) => {
+      ledDrag = undefined;
+      setLedBackground(background);
+      leds.forEach((led, i) => placeLed(led, positions[i]));
+      el.ledBackground.value = "";
+    };
+
+    el.ledLayoutFile.onchange = async () => {
+      const file = el.ledLayoutFile.files[0];
+      el.ledLayoutFile.value = "";
+      if (!file) return;
+
+      const request = ++ledLayoutRequest;
+      showLedLayoutError("");
+      try {
+        const layout = JSON.parse(await file.text());
+        if (!hasLedPositions(layout, isLedPosition)) {
+          throw new Error("Invalid LED layout");
+        }
+        const background = await decodeLedBackground(layout.background);
+        if (request !== ledLayoutRequest) return;
+
+        applyLedLayout(background, layout.leds);
+        saveLedLayoutToStorage();
+      } catch {
+        if (request === ledLayoutRequest) {
+          showLedLayoutError("Choose a valid LED layout JSON file.");
+        }
+      }
+    };
+
+    el.clearLedLayout.onclick = () => {
+      ++ledLayoutRequest;
+      showLedLayoutError("");
+      applyLedLayout(null, []);
+      try {
+        localStorage.removeItem(ledLayoutStorageKey);
+      } catch {
+        showLedLayoutError("Could not clear the saved layout from browser storage.");
+      }
+    };
+
+    /** Restore the locally saved positions and the dimensions of the decoded image. */
+    const restoreLedLayout = () => {
+      try {
+        const saved = localStorage.getItem(ledLayoutStorageKey);
+        if (saved === null) return;
+
+        const layout = JSON.parse(saved);
+        if (!hasLedPositions(layout, (position) => position === null || isLedPosition(position))) {
+          throw new Error("Invalid saved LED positions");
+        }
+        const background = layout.background;
+        if (background !== null && (!isLedImageUrl(background?.url) ||
+            !isImageDimension(background.width) || !isImageDimension(background.height))) {
+          throw new Error("Invalid saved LED background");
+        }
+        applyLedLayout(background, layout.leds);
+      } catch {
+        showLedLayoutError("Could not restore the saved LED layout from browser storage.");
+      }
+    };
+
+    restoreLedLayout();
 
     /** Send a JSON body to the given endpoint and return the response promise. */
     const post = (url, body) =>
