@@ -1,5 +1,6 @@
 * Load firmware .bin or .hex from Web UI
 * Init goes off after 2s?
+* Reset for LED style
 * AUX types
 * Support other operating modes
 * Servo output shows a stylized servo
