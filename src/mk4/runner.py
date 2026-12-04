@@ -56,8 +56,10 @@ class Simulation:
             if elapsed < target:
                 time.sleep(target - elapsed)
             if elapsed > 0.5:
-                self.measured_speed = (sim_ms - sim0) / 1000.0 / elapsed
-                wall0 = time.perf_counter()
+                # Include the pacing sleep and use the same boundary for both samples.
+                now = time.perf_counter()
+                self.measured_speed = target / (now - wall0)
+                wall0 = now
                 sim0 = sim_ms
 
     def snapshot(self) -> dict:

@@ -57,6 +57,26 @@
       margin: 0 auto 0 0;
     }
 
+    .header-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sim-speed {
+      flex: none;
+      width: 0.75rem;
+      height: 0.75rem;
+      border: 1px solid #000;
+      border-radius: 50%;
+      background: #ff3030;
+    }
+
+    .sim-speed.in-range {
+      background: #22e64b;
+    }
+
     main {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
@@ -440,17 +460,6 @@
       white-space: pre-wrap;
     }
 
-    .stat {
-      display: grid;
-      grid-template-columns: auto 1fr;
-      gap: 3px 12px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .stat span:nth-child(odd) {
-      color: var(--mute);
-    }
-
     .pin {
       border: 1px solid var(--line);
       border-radius: 5px;
@@ -497,7 +506,10 @@
     <h1>
       RC Light Controller Simulator <small>Mk4 - Master / Pre-Processor input</small>
     </h1>
-    <span id="clock">t = 0.000 s</span>
+    <div class="header-status">
+      <span class="sim-speed" id="sim-speed" role="img" title="0× real time"></span>
+      <span>CPU: <span id="cpu-status">0.0000 s</span></span>
+    </div>
     <button id="reset">Reset</button>
   </header>
 
@@ -620,8 +632,6 @@
       <div class="servo">
         <div id="servo"></div>
       </div>
-      <h2 style="margin-top: 14px">Status</h2>
-      <div class="stat" id="stat"></div>
     </section>
 
     <section class="card">
@@ -705,7 +715,8 @@
     customElements.define("rc-led", RcLed);
 
     const el = {};
-    el.clock = document.getElementById("clock");
+    el.simSpeed = document.getElementById("sim-speed");
+    el.cpuStatus = document.getElementById("cpu-status");
     el.reset = document.getElementById("reset");
     el.leds = document.getElementById("leds");
     el.showLeds = document.getElementById("show-leds");
@@ -742,7 +753,6 @@
     el.o_aux2 = document.getElementById("o_aux2");
     el.servo = document.getElementById("servo");
     el.servo_us = document.getElementById("servo_us");
-    el.stat = document.getElementById("stat");
     el.console = document.getElementById("console");
 
     const updateLed = (led, brightness, value) => {
@@ -1524,22 +1534,15 @@
     /** Render a simulator state event and append any new console output. */
     eventSource.onmessage = (e) => {
       const s = JSON.parse(e.data);
-      el.clock.textContent = "t = " + (s.t_ms / 1000).toFixed(3) + " s";
+      el.cpuStatus.textContent = s.fault || `${(s.t_ms / 1000).toFixed(4)} s`;
+      el.simSpeed.classList.toggle("in-range", s.measured_speed >= 0.9 && s.measured_speed <= 1.0);
+      el.simSpeed.title = `${s.measured_speed}× real time`;
 
       s.led.forEach((brightness, i) => updateLed(leds[i], brightness, s.dc[i]));
       updateLed(switchedLed, Number(s.out15s), s.out15s ? "On" : "Off");
 
       el.servo.style.left = (s.servo_us - 1000) / 10 + "%";
       el.servo_us.textContent = s.servo_us;
-
-      const rows = [
-        ["sim speed", s.measured_speed + "× real time"],
-        ["CPU", s.fault ? `<span class=err>${s.fault}</span>` : "running"],
-      ];
-      el.stat.innerHTML = rows.map(
-        /** Format a status label and value as adjacent cells. */
-        (r) => `<span>${r[0]}</span><span>${r[1]}</span>`,
-      ).join("");
 
       if (s.console) {
         const c = el.console;

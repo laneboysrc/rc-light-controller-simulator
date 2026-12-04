@@ -6,5 +6,3 @@
 * Support Mk4S
 * Support 5ch-PPS
 * Detect Pre-Processor and do not run
-* Show CPU status only when it crashed
-* Show Real-time warning when not 1.0
