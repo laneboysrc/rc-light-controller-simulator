@@ -1,3 +1,5 @@
+* Use sidebar next to .leds instead of settings dialog
+* Move unhide and background settings into sidebar
 * Load firmware .bin or .hex from Web UI
 * Init goes off after 2s?
 * Reset for LED style
@@ -10,4 +12,4 @@
 * Detect Pre-Processor and do not run
 * Show CPU status only when it crashed
 * Show Real-time warning when not 1.0
-
+* Fix reset
