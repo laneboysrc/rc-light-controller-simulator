@@ -1669,7 +1669,6 @@
 
     const reduceServoMotion = matchMedia("(prefers-reduced-motion: reduce)");
     const servoDegreesPerMs = 60 / 75;
-    const servoTravelLimit = 50;
     let armAngle = 0;
     let targetAngle = 0;
     let lastArmFrame = null;
@@ -1689,9 +1688,8 @@
 
     function setServoPulse(pulseUs) {
       // With no pulse the shaft rests at its current angle.
-      const commandedAngle = (pulseUs - 1500) * servoTravelLimit / 500;
       targetAngle = pulseUs > 0
-        ? Math.max(-servoTravelLimit, Math.min(servoTravelLimit, commandedAngle))
+        ? (Math.max(900, Math.min(2100, pulseUs)) - 1500) / 10
         : armAngle;
       if (lastArmFrame === null && armAngle !== targetAngle) {
         lastArmFrame = performance.now();
@@ -1709,7 +1707,8 @@
       s.led.forEach((brightness, i) => updateLed(leds[i], brightness, s.dc[i]));
       updateLed(switchedLed, Number(s.out15s), s.out15s ? "On" : "Off");
 
-      el.servo.style.left = (s.servo_us - 1000) / 10 + "%";
+      const servoPercent = (s.servo_us - 1000) / 10;
+      el.servo.style.left = Math.max(0, Math.min(100, servoPercent)) + "%";
       el.servo_us.textContent = s.servo_us;
       setServoPulse(s.servo_us);
 
