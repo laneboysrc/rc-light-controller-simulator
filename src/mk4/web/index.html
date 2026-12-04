@@ -64,6 +64,17 @@
       font-variant-numeric: tabular-nums;
     }
 
+    #firmware-status {
+      flex-basis: 100%;
+      margin: 0;
+      color: #000;
+      overflow-wrap: anywhere;
+    }
+
+    #firmware-status:empty {
+      position: absolute;
+    }
+
     .sim-speed {
       flex: none;
       width: 0.75rem;
@@ -516,7 +527,10 @@
       <span class="sim-speed" id="sim-speed" role="img" title="0× real time"></span>
       <span>CPU: <span id="cpu-status">0.0000 s</span></span>
     </div>
-    <button id="reset">Reset</button>
+    <button type="button" id="load-firmware">Load firmware</button>
+    <input type="file" id="firmware-file" accept=".bin,.hex" hidden>
+    <button type="button" id="reset">Reset</button>
+    <p id="firmware-status" role="status"></p>
   </header>
 
   <main>
@@ -774,6 +788,9 @@
     const el = {};
     el.simSpeed = document.getElementById("sim-speed");
     el.cpuStatus = document.getElementById("cpu-status");
+    el.loadFirmware = document.getElementById("load-firmware");
+    el.firmwareFile = document.getElementById("firmware-file");
+    el.firmwareStatus = document.getElementById("firmware-status");
     el.reset = document.getElementById("reset");
     el.leds = document.getElementById("leds");
     el.showLeds = document.getElementById("show-leds");
@@ -1492,18 +1509,46 @@
     let pendingPost = Promise.resolve();
     let lastChannelPost = -Infinity;
 
-    /** Send input and reset requests in the order they were made. */
-    const post = (url, body) => {
+    /** Send simulator requests in the order they were made. */
+    const post = (url, body, contentType = "application/json") => {
       const request = pendingPost.then(() => {
         if (url === "/api/input") lastChannelPost = performance.now();
         return fetch(url, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
+          headers: { "Content-Type": contentType },
+          body: contentType === "application/json" ? JSON.stringify(body) : body,
         });
       });
       pendingPost = request.catch(() => {});
       return request;
+    };
+
+    el.loadFirmware.onclick = () => el.firmwareFile.click();
+    el.firmwareFile.onchange = async () => {
+      const file = el.firmwareFile.files[0];
+      el.firmwareFile.value = "";
+      if (!file) return;
+
+      const extension = file.name.toLowerCase().match(/\.(bin|hex)$/)?.[1];
+      if (!extension) {
+        el.firmwareStatus.textContent = "Select a .bin or .hex firmware file.";
+        return;
+      }
+      const contentType = extension === "hex" ? "application/x-intel-hex" : "application/octet-stream";
+      el.loadFirmware.disabled = true;
+      el.firmwareStatus.textContent = `Loading ${file.name}…`;
+      try {
+        const response = await post("/api/firmware", file, contentType);
+        if (!response.ok) {
+          const { error } = await response.json();
+          throw new Error(error || `HTTP ${response.status}`);
+        }
+        el.firmwareStatus.textContent = `Loaded ${file.name}.`;
+      } catch (error) {
+        el.firmwareStatus.textContent = `Could not load ${file.name}. ${error.message}`;
+      } finally {
+        el.loadFirmware.disabled = false;
+      }
     };
 
     const channels = { ch3: false };

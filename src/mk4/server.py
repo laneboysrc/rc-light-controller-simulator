@@ -7,7 +7,12 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 
+from .cpu import FLASH_SIZE
+from .firmware import parse_intel_hex
 from .runner import Simulation
+
+# Allow for the text overhead of Intel HEX, including one-byte records.
+MAX_HEX_UPLOAD_SIZE = 1024 * 1024
 
 
 def make_server(sim: Simulation, host: str, port: int) -> ThreadingHTTPServer:
@@ -40,6 +45,8 @@ def make_server(sim: Simulation, host: str, port: int) -> ThreadingHTTPServer:
             self._send(200, f.read_bytes(), mimetypes.guess_type(name)[0] or "application/octet-stream")
 
         def do_POST(self):
+            if self.path == "/api/firmware":
+                return self._load_firmware()
             n = int(self.headers.get("Content-Length", 0))
             try:
                 data = json.loads(self.rfile.read(n) or b"{}")
@@ -50,6 +57,37 @@ def make_server(sim: Simulation, host: str, port: int) -> ThreadingHTTPServer:
             if self.path == "/api/control":
                 return self._send(200, json.dumps(self._control(data)).encode())
             self._send(404, b"{}")
+
+        def _load_firmware(self):
+            ctype = self.headers.get_content_type()
+            is_hex = ctype == "application/x-intel-hex"
+            try:
+                n = int(self.headers.get("Content-Length", 0))
+            except ValueError:
+                n = 0
+
+            # Close the connection if rejecting an upload before reading its body.
+            self.close_connection = True
+            if not is_hex and ctype != "application/octet-stream":
+                return self._send(415, b'{"error":"Select a .bin or .hex firmware file."}')
+            if n <= 0:
+                return self._send(400, b'{"error":"The firmware file is empty or its size is missing."}')
+            if n > (MAX_HEX_UPLOAD_SIZE if is_hex else FLASH_SIZE):
+                message = ("The Intel HEX file exceeds the 1 MiB upload limit." if is_hex
+                           else "The firmware image exceeds the 32 KiB flash size.")
+                return self._send(413, json.dumps({"error": message}).encode())
+
+            data = self.rfile.read(n)
+            if len(data) != n:
+                return self._send(400, b'{"error":"The firmware upload was incomplete."}')
+            try:
+                image = parse_intel_hex(data, max_image_size=FLASH_SIZE) if is_hex else data
+                if len(image) < 8:
+                    raise ValueError("The firmware image is too short to contain the reset vectors.")
+                sim.load_firmware(image)
+            except ValueError as e:
+                return self._send(400, json.dumps({"error": str(e)}).encode())
+            return self._send(200, b'{"ok":true}')
 
         @staticmethod
         def _clamp(v, lo=-100, hi=100):

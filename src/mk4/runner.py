@@ -12,18 +12,18 @@ class Simulation:
     STEP_MS = 5.0
 
     def __init__(self, firmware: bytes, ram_seed: int | None = None):
-        self.firmware = firmware
         self.ram_seed = ram_seed
         self.lock = threading.RLock()
         self.measured_speed = 0.0
         self._stop = False
-        self._build()
+        self._build(firmware)
         self.thread = threading.Thread(
             target=self._loop, name="sim", daemon=True)
 
-    def _build(self) -> None:
-        self.mcu = MCU(self.firmware, self.ram_seed)
-        self.board = Board(self.mcu)
+    def _build(self, firmware: bytes) -> None:
+        mcu = MCU(firmware, self.ram_seed)
+        board = Board(mcu)
+        self.firmware, self.mcu, self.board = firmware, mcu, board
 
     def start(self) -> None:
         self.thread.start()
@@ -33,24 +33,37 @@ class Simulation:
 
     def reset(self) -> None:
         with self.lock:
-            previous_board = self.board
-            self._build()
-            self.board.five_channel = previous_board.five_channel
-            # Keep the console cursor valid for existing event streams.
-            self.board.console_seq = previous_board.console_seq
+            self._restart(self.firmware, five_channel=self.board.five_channel)
+
+    def load_firmware(self, firmware: bytes) -> None:
+        with self.lock:
+            self._restart(firmware, **self.board.inputs())
+
+    def _restart(self, firmware: bytes, **inputs) -> None:
+        console_seq = self.board.console_seq
+        self._build(firmware)
+        self.board.set_inputs(**inputs)
+        # Keep the console cursor valid for existing event streams.
+        self.board.console_seq = console_seq
+        self.measured_speed = 0.0
 
     def _loop(self) -> None:
         wall0, sim0 = time.perf_counter(), 0.0
+        previous_mcu = None
         while not self._stop:
-            if self.mcu.cpu.fault:
-                time.sleep(0.05)
-                wall0 = time.perf_counter()
-                sim0 = self.mcu.cycles * 1000 / self.mcu.main_clock
-                continue
             with self.lock:
-                self.board.pump()
-                self.mcu.run_ms(self.STEP_MS)
-                sim_ms = self.mcu.cycles * 1000 / self.mcu.main_clock
+                mcu = self.mcu
+                if mcu is not previous_mcu:
+                    wall0, sim0 = time.perf_counter(), 0.0
+                    previous_mcu = mcu
+                fault = mcu.cpu.fault
+                if not fault:
+                    self.board.pump()
+                    mcu.run_ms(self.STEP_MS)
+                sim_ms = mcu.cycles * 1000 / mcu.main_clock
+            if fault:
+                time.sleep(0.05)
+                continue
             elapsed = time.perf_counter() - wall0
             target = (sim_ms - sim0) / 1000.0
             if elapsed < target:
@@ -58,7 +71,9 @@ class Simulation:
             if elapsed > 0.5:
                 # Include the pacing sleep and use the same boundary for both samples.
                 now = time.perf_counter()
-                self.measured_speed = target / (now - wall0)
+                with self.lock:
+                    if mcu is self.mcu:
+                        self.measured_speed = target / (now - wall0)
                 wall0 = now
                 sim0 = sim_ms
 

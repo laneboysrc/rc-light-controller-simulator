@@ -13,6 +13,10 @@ uv run mk4    # opens http://127.0.0.1:8080/
 Options: `--firmware PATH` (default `./firmware.bin` or `../firmware.bin`), `--port`,
 `--ram-seed N` (power-on SRAM seed; the firmware seeds its PRNG from SRAM), `--no-browser`,
 
+In the browser, click **Load firmware** and select a raw binary (`.bin`) or Intel HEX
+(`.hex`) file. The simulator restarts with that image, and **Reset** restarts it again
+with the same image. Restarting the server loads the startup firmware.
+
 ## What is simulated
 
 | Block | Model |

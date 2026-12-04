@@ -101,6 +101,11 @@ class Board:
         for k, v in kw.items():
             setattr(self, k, v)
 
+    def inputs(self) -> dict:
+        return {"steering": self.steering, "throttle": self.throttle, "ch3": self.ch3,
+                "initializing": self.initializing, "five_channel": self.five_channel,
+                "aux": self.aux, "no_signal": self.no_signal}
+
     def pump(self) -> None:
         """Queue Pre-Processor frames at the configured cadence (sim time)."""
         if self.no_signal:
@@ -125,7 +130,5 @@ class Board:
             "pin_names": PIN_NAMES,
             "fault": self.mcu.cpu.fault,
             "console_seq": self.console_seq,
-            "in": {"steering": self.steering, "throttle": self.throttle, "ch3": self.ch3,
-                   "initializing": self.initializing, "five_channel": self.five_channel,
-                   "aux": self.aux, "no_signal": self.no_signal},
+            "in": self.inputs(),
         }
