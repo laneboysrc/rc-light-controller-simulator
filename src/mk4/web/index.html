@@ -94,8 +94,58 @@
       margin: 0 auto 0 0;
     }
 
-    .led-toolbar input {
-      max-width: 100%;
+    .led-workspace {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .led-canvas {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .led-sidebar {
+      width: min(100%, 17rem);
+      padding: 10px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    .led-sidebar-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .led-sidebar-heading h2 {
+      margin: 0;
+    }
+
+    #close-led-sidebar {
+      display: grid;
+      place-items: center;
+      padding: 4px;
+      background: transparent;
+      border-color: transparent;
+    }
+
+    #close-led-sidebar:hover {
+      border-color: var(--acc);
+    }
+
+    @media (max-width: 660px) {
+      .led-workspace {
+        display: block;
+      }
+
+      .led-sidebar {
+        margin-top: 10px;
+        width: 100%;
+      }
     }
 
     .leds {
@@ -115,35 +165,24 @@
       border-radius: 6px;
     }
 
-    .led-footer {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px 12px;
+    .led-help {
+      display: block;
       margin-top: 8px;
     }
 
-    .led-background-transparency {
-      display: none;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 4px 8px;
-      margin-bottom: 6px;
-    }
-
-    .leds.has-background + .led-footer .led-background-transparency {
-      display: flex;
-    }
-
-    .led-labels {
+    .led-panel-settings > label {
       display: block;
+      margin-bottom: 8px;
     }
 
-    #show-leds {
-      margin-inline-start: auto;
+    .led-panel-settings input[type=file],
+    .led-panel-settings input[type=range] {
+      display: block;
+      max-width: 100%;
+      margin: 4px 0 0;
     }
 
-    .leds:has(+ .led-footer .led-labels > input:not(:checked)) {
+    .led-workspace:has(#show-led-labels:not(:checked)) .leds {
       --led-label-display: none;
       --led-label-gap: 0px;
     }
@@ -281,32 +320,6 @@
       display: block;
     }
 
-    #led-settings {
-      position: absolute;
-      inset: auto 0 0 auto;
-      z-index: 4;
-      margin: 0;
-      max-width: 100%;
-      max-height: min(100dvh, var(--led-settings-available-height, 100dvh));
-      color: var(--fg);
-      background: var(--bg);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      box-shadow: 0 4px 16px #0004;
-    }
-
-    #led-settings.align-left {
-      right: auto;
-      left: 0;
-    }
-
-    .led-settings-heading {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
     #led-style-menu {
       position: fixed;
       inset: 0 auto auto 0;
@@ -337,40 +350,30 @@
       cursor: default;
     }
 
-    #led-settings h2 {
-      margin: 0;
-      font-size: 1.2em;
-    }
-
-    #close-led-settings {
-      display: grid;
-      place-items: center;
-      padding: 4px;
-      background: transparent;
-      border-color: transparent;
-    }
-
-    #close-led-settings:hover {
-      border-color: var(--acc);
-    }
-
     .led-settings-fields {
       display: grid;
-      grid-template-columns: max-content 1fr;
+      grid-template-columns: max-content minmax(0, 1fr);
       align-items: center;
       justify-items: start;
       gap: 8px 12px;
-      margin: 12px 0 0;
+    }
+
+    .led-settings-fields input[type=number],
+    .led-settings-fields select {
+      max-width: 100%;
     }
 
     .led-transparency-control {
+      grid-column: 1 / -1;
       display: flex;
       align-items: center;
       gap: 6px;
+      width: 100%;
     }
 
     .led-transparency-control input {
-      width: 7rem;
+      flex: 1;
+      min-width: 0;
     }
 
     .led-transparency-control output {
@@ -502,72 +505,79 @@
     <section class="card wide">
       <div class="led-toolbar">
         <h2>TLC5940 outputs</h2>
-        <label>Background image <input type="file" id="led-background" accept="image/*"></label>
         <button type="button" id="save-led-layout">Save layout</button>
         <button type="button" id="load-led-layout">Load layout</button>
         <button type="button" id="clear-led-layout">Clear layout</button>
         <input type="file" id="led-layout-file" accept=".json,application/json" hidden>
       </div>
       <p class="err" id="led-layout-error" role="alert" hidden></p>
-      <div class="leds" id="leds">
-        <button type="button" class="led-resize" id="led-resize" aria-label="Resize LED panel"
-          aria-description="Use the arrow keys to resize the panel."></button>
-        <div class="led-selection" id="led-selection" aria-hidden="true" hidden>
-          <span class="led-size-handle" data-x="-1" data-y="-1"></span>
-          <span class="led-size-handle" data-x="0" data-y="-1"></span>
-          <span class="led-size-handle" data-x="1" data-y="-1"></span>
-          <span class="led-size-handle" data-x="-1" data-y="0"></span>
-          <span class="led-size-handle" data-x="1" data-y="0"></span>
-          <span class="led-size-handle" data-x="-1" data-y="1"></span>
-          <span class="led-size-handle" data-x="0" data-y="1"></span>
-          <span class="led-size-handle" data-x="1" data-y="1"></span>
-        </div>
-        <dialog id="led-settings" aria-labelledby="led-settings-title">
-          <form>
-            <div class="led-settings-heading">
-              <h2 id="led-settings-title"></h2>
-              <button type="button" id="close-led-settings" aria-label="Close LED settings">
-                <!-- Tabler Icons x -->
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
-                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M18 6l-12 12"></path>
-                  <path d="M6 6l12 12"></path>
-                </svg>
-              </button>
+      <div class="led-workspace" id="led-workspace">
+        <div class="led-canvas">
+          <div class="leds" id="leds" tabindex="0" role="group" aria-label="LED canvas"
+            aria-description="Press Enter or Space to open panel settings.">
+            <button type="button" class="led-resize" id="led-resize" aria-label="Resize LED panel"
+              aria-description="Use the arrow keys to resize the panel."></button>
+            <div class="led-selection" id="led-selection" aria-hidden="true" hidden>
+              <span class="led-size-handle" data-x="-1" data-y="-1"></span>
+              <span class="led-size-handle" data-x="0" data-y="-1"></span>
+              <span class="led-size-handle" data-x="1" data-y="-1"></span>
+              <span class="led-size-handle" data-x="-1" data-y="0"></span>
+              <span class="led-size-handle" data-x="1" data-y="0"></span>
+              <span class="led-size-handle" data-x="-1" data-y="1"></span>
+              <span class="led-size-handle" data-x="0" data-y="1"></span>
+              <span class="led-size-handle" data-x="1" data-y="1"></span>
             </div>
-            <div class="led-settings-fields">
-              <label for="led-shape">Shape</label>
-              <select id="led-shape" name="shape" autofocus>
-                <option value="round">Round</option>
-                <option value="rectangular">Rectangular</option>
-              </select>
-              <label for="led-width">Width</label>
-              <input id="led-width" name="width" type="number" min="1" max="1000" required>
-              <label for="led-height">Height</label>
-              <input id="led-height" name="height" type="number" min="1" max="1000" required>
-              <label for="led-on-color">Light color</label>
-              <input id="led-on-color" name="onColor" type="color">
-              <label for="led-off-color">Off color</label>
-              <input id="led-off-color" name="offColor" type="color">
-              <label for="led-off-transparency">Off transparency</label>
-              <div class="led-transparency-control">
-                <input id="led-off-transparency" name="offTransparency" type="range" min="0" max="100" value="0">
-                <output name="offTransparencyValue" for="led-off-transparency" aria-hidden="true">0%</output>
+          </div>
+          <small class="led-help">Click the background for panel settings. Select an LED to configure it, drag to move it, or right-click to copy or paste its style.</small>
+        </div>
+        <aside class="led-sidebar" id="led-sidebar" aria-labelledby="led-settings-title" hidden>
+          <div class="led-sidebar-heading">
+            <h2 id="led-settings-title">Panel settings</h2>
+            <button type="button" id="close-led-sidebar" aria-label="Close settings">
+              <!-- Tabler Icons x -->
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6l-12 12"></path>
+                <path d="M6 6l12 12"></path>
+              </svg>
+            </button>
+          </div>
+          <div class="led-panel-settings" id="led-panel-settings">
+            <label>Background image <input type="file" id="led-background" accept="image/*"></label>
+            <label>Background transparency
+              <input id="led-background-transparency" type="range" min="0" max="100" value="0" disabled>
+            </label>
+            <hr>
+            <label><input id="show-led-labels" type="checkbox" checked> Show LED labels and values</label>
+            <hr>
+            <button type="button" id="show-leds" disabled>Unhide all LEDs</button>
+          </div>
+          <div id="led-settings" hidden>
+            <form aria-labelledby="led-settings-title">
+              <div class="led-settings-fields">
+                <label for="led-shape">Shape</label>
+                <select id="led-shape" name="shape">
+                  <option value="round">Round</option>
+                  <option value="rectangular">Rectangular</option>
+                </select>
+                <label for="led-width">Width</label>
+                <input id="led-width" name="width" type="number" min="1" max="1000" required>
+                <label for="led-height">Height</label>
+                <input id="led-height" name="height" type="number" min="1" max="1000" required>
+                <label for="led-on-color">Light color</label>
+                <input id="led-on-color" name="onColor" type="color">
+                <label for="led-off-color">Off color</label>
+                <input id="led-off-color" name="offColor" type="color">
+                <div class="led-transparency-control">
+                  <label for="led-off-transparency">Off transparency</label>
+                  <input id="led-off-transparency" name="offTransparency" type="range" min="0" max="100" value="0">
+                  <output name="offTransparencyValue" for="led-off-transparency" aria-hidden="true">0%</output>
+                </div>
+                <label class="led-hide-option"><input type="checkbox" name="hideLed"> Hide LED</label>
               </div>
-              <label class="led-hide-option"><input type="checkbox" name="hideLed"> Hide LED</label>
-            </div>
-          </form>
-        </dialog>
-      </div>
-      <div class="led-footer">
-        <div>
-          <label class="led-background-transparency">Background transparency
-            <input id="led-background-transparency" type="range" min="0" max="100" value="0">
-          </label>
-          <label class="led-labels"><input id="show-led-labels" type="checkbox" checked> Show LED labels and values</label>
-          <small>Press and hold an LED to configure it, drag to move it, or right-click to copy or paste its style.</small>
-        </div>
-        <button type="button" id="show-leds" hidden>Unhide all LEDs</button>
+            </form>
+          </div>
+        </aside>
       </div>
     </section>
 
@@ -699,6 +709,10 @@
     el.leds = document.getElementById("leds");
     el.showLeds = document.getElementById("show-leds");
     el.showLedLabels = document.getElementById("show-led-labels");
+    el.ledWorkspace = document.getElementById("led-workspace");
+    el.ledSidebar = document.getElementById("led-sidebar");
+    el.ledPanelSettings = document.getElementById("led-panel-settings");
+    el.ledSettingsTitle = document.getElementById("led-settings-title");
     el.ledSettings = document.getElementById("led-settings");
     el.ledSelection = document.getElementById("led-selection");
     el.ledResize = document.getElementById("led-resize");
@@ -743,7 +757,7 @@
       led.textContent = i === tlcLedCount ? "OUT15S" : `OUT${i}`;
       led.tabIndex = 0;
       led.setAttribute("role", "button");
-      led.setAttribute("aria-haspopup", "dialog");
+      led.setAttribute("aria-pressed", "false");
       led.setAttribute("aria-description", "Press Enter or Space to configure this LED, the arrow keys to move it, or Shift+F10 to copy or paste its style.");
       const positionBox = document.createElement("div");
       positionBox.className = "led-position";
@@ -773,7 +787,7 @@
     let ledLayoutRequest = 0;
     let ledLayoutRestore;
     let ledDrag;
-    let longPressedLed;
+    let ledDragged = false;
     let ledResizeDrag;
     let ledSizeDrag;
 
@@ -819,41 +833,27 @@
     };
 
     const updateShowLeds = () => {
-      el.showLeds.hidden = !leds.some((led) => led.hidden);
+      el.showLeds.disabled = !leds.some((led) => led.hidden);
     };
 
     const settingsForm = el.ledSettings.querySelector("form");
     const fields = settingsForm.elements;
-    let editingLed;
+    let selectedLed;
 
-    const positionLedSettings = () => {
-      if (!el.ledSettings.open || !editingLed) return;
+    const positionLedSelection = () => {
+      el.ledSelection.hidden = !selectedLed || selectedLed.hidden;
+      if (el.ledSelection.hidden) return;
 
       const panel = el.leds.getBoundingClientRect();
-      el.ledSettings.style.setProperty("--led-settings-available-height", `${panel.bottom + window.scrollY}px`);
-      el.ledSelection.hidden = editingLed.hidden;
-      if (!editingLed.hidden) {
-        const lamp = editingLed.lampBounds;
-        Object.assign(el.ledSelection.style, {
-          left: `${lamp.left + lamp.width / 2 - panel.left - el.leds.clientLeft}px`,
-          top: `${lamp.top + lamp.height / 2 - panel.top - el.leds.clientTop}px`,
-          width: `${lamp.width}px`,
-          height: `${lamp.height}px`,
-        });
-      }
-
-      const dialog = el.ledSettings.getBoundingClientRect();
-      const led = (editingLed.hidden ? editingLed.parentElement : editingLed).getBoundingClientRect();
-      const selection = editingLed.hidden ? led : el.ledSelection.getBoundingClientRect();
-      const right = panel.left + el.leds.clientLeft + el.leds.clientWidth;
-      // Allow for handles that extend six pixels beyond the lamp.
-      const overlaps = right - dialog.width < Math.max(led.right, selection.right + 6) &&
-        right > Math.min(led.left, selection.left - 6) &&
-        dialog.top < Math.max(led.bottom, selection.bottom + 6) &&
-        dialog.bottom > Math.min(led.top, selection.top - 6);
-      el.ledSettings.classList.toggle("align-left", overlaps);
+      const lamp = selectedLed.lampBounds;
+      Object.assign(el.ledSelection.style, {
+        left: `${lamp.left + lamp.width / 2 - panel.left - el.leds.clientLeft}px`,
+        top: `${lamp.top + lamp.height / 2 - panel.top - el.leds.clientTop}px`,
+        width: `${lamp.width}px`,
+        height: `${lamp.height}px`,
+      });
     };
-    const ledSettingsResizeObserver = new ResizeObserver(positionLedSettings);
+    const ledSelectionResizeObserver = new ResizeObserver(positionLedSelection);
 
     const updateOffTransparencyValue = () => {
       const percent = `${fields.offTransparency.value}%`;
@@ -861,11 +861,8 @@
       fields.offTransparency.setAttribute("aria-valuetext", percent);
     };
 
-    const openLedSettings = (led) => {
-      if (el.ledSettings.open) closeLedSettings(false);
-      editingLed = led;
+    const populateLedSettings = (led) => {
       const settings = ledSettings.get(led) ?? defaultLedSettings;
-      document.getElementById("led-settings-title").textContent = `${led.textContent} settings`;
       fields.shape.value = settings.shape;
       fields.width.value = settings.width;
       fields.height.value = settings.height;
@@ -874,17 +871,11 @@
       fields.offTransparency.value = settings.offTransparency;
       fields.hideLed.checked = settings.hidden;
       updateOffTransparencyValue();
-
-      el.ledSettings.show();
-      positionLedSettings();
-      ledSettingsResizeObserver.observe(el.leds);
-      ledSettingsResizeObserver.observe(el.ledSettings);
-      ledSettingsResizeObserver.observe(led);
     };
 
     const applyLedSettings = (event) => {
-      if (!editingLed) return;
-      const current = ledSettings.get(editingLed) ?? defaultLedSettings;
+      if (!selectedLed) return;
+      const current = ledSettings.get(selectedLed) ?? defaultLedSettings;
       const settings = {
         shape: fields.shape.value,
         width: fields.width.validity.valid ? fields.width.valueAsNumber : current.width,
@@ -896,10 +887,10 @@
       };
       if (Object.keys(settings).every((key) => settings[key] === current[key])) return;
 
-      configureLed(editingLed, settings);
+      configureLed(selectedLed, settings);
       updateOffTransparencyValue();
       updateShowLeds();
-      positionLedSettings();
+      positionLedSelection();
       saveLedLayoutToStorage();
     };
     settingsForm.oninput = applyLedSettings;
@@ -912,16 +903,38 @@
       if (changed) saveLedLayoutToStorage();
     };
 
-    const closeLedSettings = (focusShow = true) => {
-      const wasHidden = editingLed?.hidden;
+    const selectLed = (led) => {
+      if (led === selectedLed) return;
+
       finishLedSizeDrag();
-      editingLed = undefined;
-      ledSettingsResizeObserver.disconnect();
-      el.ledSelection.hidden = true;
-      el.ledSettings.close();
-      if (wasHidden && focusShow) el.showLeds.focus();
+      selectedLed?.setAttribute("aria-pressed", "false");
+      selectedLed = led;
+      ledSelectionResizeObserver.disconnect();
+      el.ledSettingsTitle.textContent = led ? `${led.textContent} settings` : "Panel settings";
+      el.ledPanelSettings.hidden = Boolean(led);
+      el.ledSettings.hidden = !led;
+      if (led) {
+        led.setAttribute("aria-pressed", "true");
+        populateLedSettings(led);
+        ledSelectionResizeObserver.observe(el.leds);
+        ledSelectionResizeObserver.observe(led);
+      }
+
+      positionLedSelection();
     };
-    document.getElementById("close-led-settings").onclick = () => closeLedSettings();
+
+    const showLedSidebar = (led) => {
+      el.ledSidebar.hidden = false;
+      selectLed(led);
+    };
+
+    const closeLedSidebar = () => {
+      const focusTarget = selectedLed && !selectedLed.hidden ? selectedLed : el.leds;
+      focusTarget.focus({ preventScroll: true });
+      selectLed();
+      el.ledSidebar.hidden = true;
+    };
+    document.getElementById("close-led-sidebar").onclick = closeLedSidebar;
 
     el.showLeds.onclick = () => {
       const hiddenLeds = leds.filter((led) => led.hidden);
@@ -967,6 +980,7 @@
       el.leds.style.setProperty("--led-background-image", background ? `url("${background.url}")` : "");
       el.leds.style.aspectRatio = background ? `${background.width} / ${background.height}` : "";
       el.leds.classList.toggle("has-background", Boolean(background));
+      el.ledBackgroundTransparency.disabled = !background;
       if (!background) el.leds.style.removeProperty("--led-panel-width");
     };
 
@@ -1049,16 +1063,16 @@
       positionBox.style.setProperty("--x", `${position.x}%`);
       positionBox.style.setProperty("--y", `${position.y}%`);
       positionBox.classList.add("positioned");
-      if (led === editingLed) positionLedSettings();
+      if (led === selectedLed) positionLedSelection();
     };
 
     el.ledSelection.onpointerdown = (event) => {
       const handle = event.target.closest(".led-size-handle");
-      if (!handle || event.button !== 0 || !editingLed || ledSizeDrag || ledDrag || ledResizeDrag) return;
+      if (!handle || event.button !== 0 || !selectedLed || ledSizeDrag || ledDrag || ledResizeDrag) return;
 
       const panelStyle = getComputedStyle(el.leds);
       const panelWidth = el.leds.clientWidth - parseFloat(panelStyle.paddingLeft) - parseFloat(panelStyle.paddingRight);
-      const settings = ledSettings.get(editingLed) ?? defaultLedSettings;
+      const settings = ledSettings.get(selectedLed) ?? defaultLedSettings;
       ledSizeDrag = {
         pointerId: event.pointerId,
         startX: event.clientX,
@@ -1068,7 +1082,7 @@
         width: settings.width,
         height: settings.height,
         unit: panelWidth / 1000,
-        lamp: editingLed.lampBounds,
+        lamp: selectedLed.lampBounds,
       };
       event.preventDefault();
       handle.setPointerCapture(event.pointerId);
@@ -1080,21 +1094,21 @@
       if (ledSizeDrag?.pointerId !== event.pointerId) return;
 
       const drag = ledSizeDrag;
-      const current = ledSettings.get(editingLed) ?? defaultLedSettings;
+      const current = ledSettings.get(selectedLed) ?? defaultLedSettings;
       const width = drag.x ? clampLedSize(drag.width + drag.x * (event.clientX - drag.startX) / drag.unit) : current.width;
       const height = drag.y ? clampLedSize(drag.height + drag.y * (event.clientY - drag.startY) / drag.unit) : current.height;
       if (width === current.width && height === current.height) return;
 
-      configureLed(editingLed, { ...current, width, height });
+      configureLed(selectedLed, { ...current, width, height });
       fields.width.value = width;
       fields.height.value = height;
 
       // Keep the edge opposite the handle in place whenever the panel allows it.
-      const lamp = editingLed.lampBounds;
-      const box = editingLed.parentElement.getBoundingClientRect();
+      const lamp = selectedLed.lampBounds;
+      const box = selectedLed.parentElement.getBoundingClientRect();
       const left = box.left + drag.lamp.left - lamp.left + (drag.x < 0 ? drag.lamp.width - lamp.width : 0);
       const top = box.top + drag.lamp.top - lamp.top + (drag.y < 0 ? drag.lamp.height - lamp.height : 0);
-      placeLed(editingLed, ledPositionAt(box, left, top));
+      placeLed(selectedLed, ledPositionAt(box, left, top));
       drag.changed = true;
     };
 
@@ -1102,13 +1116,14 @@
       if (ledSizeDrag?.pointerId === event.pointerId) finishLedSizeDrag();
     };
 
-    /** Start a possible long press or drag and track it outside the panel. */
+    /** Track LED dragging even when the pointer leaves the panel. */
     el.leds.onpointerdown = (event) => {
-      const led = event.target.closest("rc-led");
-      if (!led || event.button !== 0 || ledDrag || ledSizeDrag) return;
+      if (event.button !== 0 || ledDrag || ledSizeDrag) return;
+      ledDragged = false;
 
+      const led = event.target.closest("rc-led");
+      if (!led) return;
       const rect = led.parentElement.getBoundingClientRect();
-      longPressedLed = undefined;
       const drag = {
         led,
         pointerId: event.pointerId,
@@ -1120,28 +1135,22 @@
       ledDrag = drag;
       led.focus({ preventScroll: true });
       led.setPointerCapture(event.pointerId);
-      drag.settingsTimer = setTimeout(() => {
-        longPressedLed = led;
-        openLedSettings(led);
-      }, 500);
     };
 
     el.leds.onpointermove = (event) => {
-      if (ledDrag?.pointerId !== event.pointerId || longPressedLed) return;
+      if (ledDrag?.pointerId !== event.pointerId) return;
 
       const { led, startX, startY, offsetX, offsetY } = ledDrag;
-      if (!ledDrag.moved && Math.hypot(event.clientX - startX, event.clientY - startY) < 4) return;
+      if (!ledDragged && Math.hypot(event.clientX - startX, event.clientY - startY) < 4) return;
 
-      clearTimeout(ledDrag.settingsTimer);
       const rect = led.parentElement.getBoundingClientRect();
       placeLed(led, ledPositionAt(rect, event.clientX - offsetX, event.clientY - offsetY));
-      ledDrag.moved = true;
+      ledDragged = true;
     };
 
     el.leds.onlostpointercapture = (event) => {
       if (ledDrag?.pointerId !== event.pointerId) return;
-      clearTimeout(ledDrag.settingsTimer);
-      if (ledDrag.moved) saveLedLayoutToStorage();
+      if (ledDragged) saveLedLayoutToStorage();
       ledDrag = undefined;
     };
 
@@ -1158,7 +1167,6 @@
     };
 
     const openLedStyleMenu = (led, x, y) => {
-      if (el.ledSettings.open) closeLedSettings(false);
       if (ledStyleMenu.matches(":popover-open")) ledStyleMenu.hidePopover();
       ledStyleTarget = led;
       pasteLedStyle.disabled = !ledStyleClipboard;
@@ -1180,6 +1188,10 @@
     pasteLedStyle.onclick = () => {
       if (!ledStyleClipboard) return;
       configureLed(ledStyleTarget, { ...ledStyleClipboard, hidden: ledStyleTarget.hidden });
+      if (ledStyleTarget === selectedLed) {
+        populateLedSettings(selectedLed);
+        positionLedSelection();
+      }
       saveLedLayoutToStorage();
       closeLedStyleMenu();
     };
@@ -1203,23 +1215,24 @@
       if (ledStyleMenu.matches(":popover-open")) {
         event.preventDefault();
         closeLedStyleMenu();
-      } else if (el.ledSettings.open) {
+      } else if (!el.ledSidebar.hidden && el.ledWorkspace.contains(event.target)) {
         event.preventDefault();
-        closeLedSettings();
+        if (!selectedLed) {
+          closeLedSidebar();
+          return;
+        }
+        const focusTarget = el.ledSettings.contains(document.activeElement)
+          ? (selectedLed.hidden ? el.ledBackground : selectedLed)
+          : null;
+        selectLed();
+        focusTarget?.focus({ preventScroll: true });
       }
     });
 
-    document.addEventListener("click", (event) => {
-      if (el.ledSettings.contains(event.target) || el.ledSelection.contains(event.target)) return;
-
-      const led = event.target.closest?.("#leds rc-led");
-      if (led && led === longPressedLed && event.detail > 0) {
-        longPressedLed = undefined;
-        return;
-      }
-      if (el.ledSettings.open) closeLedSettings(false);
-      if (led && event.detail === 0) openLedSettings(led);
-    });
+    el.leds.onclick = (event) => {
+      if (event.target.closest("#led-selection, #led-resize") || (event.detail > 0 && ledDragged)) return;
+      showLedSidebar(event.target.closest("rc-led") ?? undefined);
+    };
 
     const ledSteps = new Map([
       ["ArrowLeft", [-5, 0]],
@@ -1236,6 +1249,15 @@
     };
 
     el.leds.onkeydown = (event) => {
+      if (event.target === el.leds && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        if (!event.repeat) {
+          showLedSidebar();
+          el.ledBackground.focus();
+        }
+        return;
+      }
+
       const led = event.target.closest("rc-led");
       if (!led) return;
       if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
@@ -1246,7 +1268,10 @@
       }
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
-        if (!event.repeat) openLedSettings(led);
+        if (!event.repeat) {
+          showLedSidebar(led);
+          fields.shape.focus();
+        }
         return;
       }
 
@@ -1304,8 +1329,7 @@
     const applyLedLayout = (background, {
       leds: positions = [], ledSettings: settings = [], backgroundTransparency = 0, showLedLabels = true,
     } = {}) => {
-      if (el.ledSettings.open) closeLedSettings(false);
-      clearTimeout(ledDrag?.settingsTimer);
+      selectLed();
       ledDrag = undefined;
       setLedBackground(background);
       el.ledBackgroundTransparency.value = backgroundTransparency;
