@@ -1,5 +1,5 @@
+* Add warning dialog when clear layout
 * Load firmware .bin or .hex from Web UI
-* Reset for LED style
 * AUX types
 * Support other operating modes
 * Servo output shows a stylized servo
@@ -9,4 +9,3 @@
 * Detect Pre-Processor and do not run
 * Show CPU status only when it crashed
 * Show Real-time warning when not 1.0
-* Fix reset
