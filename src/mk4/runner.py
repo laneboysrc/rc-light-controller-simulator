@@ -22,15 +22,8 @@ class Simulation:
             target=self._loop, name="sim", daemon=True)
 
     def _build(self) -> None:
-        keep = getattr(self, "board", None)
         self.mcu = MCU(self.firmware, self.ram_seed)
         self.board = Board(self.mcu)
-        # Preserve the user's input settings across reset
-        if keep is not None:
-            self.board.set_inputs(**{k: getattr(keep, k) for k in
-                                     ("steering", "throttle", "ch3",
-                                      "initializing", "five_channel",
-                                      "aux", "no_signal")})
 
     def start(self) -> None:
         self.thread.start()
@@ -40,7 +33,11 @@ class Simulation:
 
     def reset(self) -> None:
         with self.lock:
+            previous_board = self.board
             self._build()
+            self.board.five_channel = previous_board.five_channel
+            # Keep the console cursor valid for existing event streams.
+            self.board.console_seq = previous_board.console_seq
 
     def _loop(self) -> None:
         wall0, sim0 = time.perf_counter(), 0.0

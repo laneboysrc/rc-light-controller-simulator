@@ -1417,15 +1417,22 @@
 
     ledLayoutRestore = restoreLedLayout().finally(() => { ledLayoutRestore = undefined; });
 
-    /** Send a JSON body to the given endpoint and return the response promise. */
-    const post = (url, body) =>
-      fetch(url, {
+    let pendingPost = Promise.resolve();
+
+    /** Send input and reset requests in the order they were made. */
+    const post = (url, body) => {
+      const request = pendingPost.then(() => fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
-      });
+      }));
+      pendingPost = request.catch(() => {});
+      return request;
+    };
 
     const channels = { ch3: false };
+    const primarySticks = ["steering", "throttle"];
+    const allSticks = [...primarySticks, "aux0", "aux1", "aux2"];
 
     /** Send the current state of the RC channels to the simulator. */
     const sendChannels = () =>
@@ -1442,7 +1449,7 @@
         ),
       });
 
-    for (const id of ["steering", "throttle", "aux0", "aux1", "aux2"]) {
+    for (const id of allSticks) {
       /** Update the slider readout and send the current inputs. */
       el[id].oninput = () => {
         el["o_" + id].textContent = el[id].value;
@@ -1458,39 +1465,50 @@
       };
     }
 
-    window.addEventListener("load", () => {
-      setTimeout(() => {
+    let initializationTimer;
+
+    const scheduleInitializationEnd = () => {
+      clearTimeout(initializationTimer);
+      initializationTimer = setTimeout(() => {
         el.initializing.checked = false;
         sendChannels();
       }, 1000);
-    }, { once: true });
+    };
 
-    /** Set channel 3, refresh its button, and send the current inputs. */
+    window.addEventListener("load", scheduleInitializationEnd, { once: true });
+
+    /** Set channel 3 and refresh its button. */
     const setCh3 = (v) => {
       channels.ch3 = v;
       el.ch3.textContent = "CH3 " + (v ? "on" : "off");
       el.ch3.classList.toggle("on", v);
+    };
+
+    el.ch3.onclick = () => {
+      setCh3(!channels.ch3);
       sendChannels();
     };
 
-    /** Toggle channel 3. */
-    el.ch3.onclick = () => setCh3(!channels.ch3);
-
-
-    /** Center both primary sticks and send the current inputs. */
-    el.center.onclick = () => {
-      for (const id of ["steering", "throttle"]) {
+    const centerSticks = (ids) => {
+      for (const id of ids) {
         el[id].value = 0;
         el["o_" + id].textContent = 0;
       }
+    };
+
+    el.center.onclick = () => {
+      centerSticks(primarySticks);
       sendChannels();
     };
 
-    /** Clear the visible console and request a simulator reset. */
-    el.reset.onclick = async () => {
+    el.reset.onclick = () => {
       el.console.textContent = "";
-      await post("/api/control", { action: "reset" });
-      window.location.reload();
+      centerSticks(allSticks);
+      setCh3(false);
+      el.no_signal.checked = false;
+      el.initializing.checked = true;
+      post("/api/control", { action: "reset" });
+      scheduleInitializationEnd();
     };
 
     /* Opens a persistent connection to /events using Server-Sent Events
