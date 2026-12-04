@@ -597,7 +597,7 @@
       </div>
       <div class="row">
         <label>Frame</label><label style="width: auto"><input type="checkbox" id="five_channel"> 5-channel</label>
-        <label style="width: auto"><input type="checkbox" id="initializing" checked> init flag</label>
+        <label style="width: auto"><input type="checkbox" id="initializing" autocomplete="off" checked> init flag</label>
         <label style="width: auto"><input type="checkbox" id="no_signal"> no signal</label>
       </div>
       <div id="auxrows" hidden>
@@ -1450,6 +1450,13 @@
         sendChannels();
       };
     }
+
+    window.addEventListener("load", () => {
+      setTimeout(() => {
+        el.initializing.checked = false;
+        sendChannels();
+      }, 1000);
+    }, { once: true });
 
     /** Set channel 3, refresh its button, and send the current inputs. */
     const setCh3 = (v) => {
