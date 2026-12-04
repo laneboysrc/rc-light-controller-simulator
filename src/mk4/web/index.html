@@ -528,7 +528,7 @@
               <span class="led-size-handle" data-x="1" data-y="1"></span>
             </div>
           </div>
-          <small class="led-help">Click the background for panel settings. Select an LED to configure it, drag to move it, or right-click to copy or paste its style.</small>
+          <small class="led-help">Click the background for panel settings. Select an LED to configure it, drag to move it, or right-click for style actions.</small>
         </div>
         <aside class="led-sidebar" id="led-sidebar" aria-labelledby="led-settings-title" hidden>
           <div class="led-sidebar-heading">
@@ -632,6 +632,7 @@
   <div id="led-style-menu" popover="manual" role="group" aria-label="LED style">
     <button type="button" id="copy-led-style">Copy style</button>
     <button type="button" id="paste-led-style" disabled>Paste style</button>
+    <button type="button" id="reset-led-style">Reset style</button>
   </div>
   <template id="led-template">
     <style>
@@ -758,7 +759,7 @@
       led.tabIndex = 0;
       led.setAttribute("role", "button");
       led.setAttribute("aria-pressed", "false");
-      led.setAttribute("aria-description", "Press Enter or Space to configure this LED, the arrow keys to move it, or Shift+F10 to copy or paste its style.");
+      led.setAttribute("aria-description", "Press Enter or Space to configure this LED, the arrow keys to move it, or Shift+F10 for style actions.");
       const positionBox = document.createElement("div");
       positionBox.className = "led-position";
       positionBox.dataset.name = led.textContent;
@@ -1157,6 +1158,7 @@
     const ledStyleMenu = document.getElementById("led-style-menu");
     const copyLedStyle = document.getElementById("copy-led-style");
     const pasteLedStyle = document.getElementById("paste-led-style");
+    const resetLedStyle = document.getElementById("reset-led-style");
     let ledStyleTarget;
     let ledStyleClipboard;
 
@@ -1185,9 +1187,8 @@
       closeLedStyleMenu();
     };
 
-    pasteLedStyle.onclick = () => {
-      if (!ledStyleClipboard) return;
-      configureLed(ledStyleTarget, { ...ledStyleClipboard, hidden: ledStyleTarget.hidden });
+    const applyLedStyle = (style) => {
+      configureLed(ledStyleTarget, { ...style, hidden: ledStyleTarget.hidden });
       if (ledStyleTarget === selectedLed) {
         populateLedSettings(selectedLed);
         positionLedSelection();
@@ -1195,6 +1196,12 @@
       saveLedLayoutToStorage();
       closeLedStyleMenu();
     };
+
+    pasteLedStyle.onclick = () => {
+      if (ledStyleClipboard) applyLedStyle(ledStyleClipboard);
+    };
+
+    resetLedStyle.onclick = () => applyLedStyle(defaultLedSettings);
 
     el.leds.oncontextmenu = (event) => {
       const led = event.target.closest("rc-led");
