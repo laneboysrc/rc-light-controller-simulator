@@ -1382,6 +1382,10 @@
     };
 
     el.clearLedLayout.onclick = () => {
+      if (!window.confirm(
+        "Clearing the layout cannot be undone. Use “Save layout” to save your current layout first.\n\nClear the layout now?"
+      )) return;
+
       ++ledLayoutRequest;
       showLedLayoutError("");
       applyLedLayout(null);

@@ -1,4 +1,3 @@
-* Add warning dialog when clear layout
 * Load firmware .bin or .hex from Web UI
 * AUX types
 * Support other operating modes
