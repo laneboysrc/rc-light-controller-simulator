@@ -1,7 +1,6 @@
 * AUX types
 * Support other operating modes
-* Servo output shows a stylized servo
+* Detect Pre-Processor and do not run
 * Connection to Configurator
 * Support Mk4S
 * Support 5ch-PPS
-* Detect Pre-Processor and do not run
