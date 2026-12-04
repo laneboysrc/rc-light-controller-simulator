@@ -1490,14 +1490,18 @@
     ledLayoutRestore = restoreLedLayout().finally(() => { ledLayoutRestore = undefined; });
 
     let pendingPost = Promise.resolve();
+    let lastChannelPost = -Infinity;
 
     /** Send input and reset requests in the order they were made. */
     const post = (url, body) => {
-      const request = pendingPost.then(() => fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      }));
+      const request = pendingPost.then(() => {
+        if (url === "/api/input") lastChannelPost = performance.now();
+        return fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+      });
       pendingPost = request.catch(() => {});
       return request;
     };
@@ -1505,9 +1509,13 @@
     const channels = { ch3: false };
     const primarySticks = ["steering", "throttle"];
     const allSticks = [...primarySticks, "aux0", "aux1", "aux2"];
+    const sliderSendInterval = 20;
+    let sliderUpdatePending = false;
+    let sliderSendScheduled = false;
 
     /** Send the current state of the RC channels to the simulator. */
-    const sendChannels = () =>
+    const sendChannels = () => {
+      sliderUpdatePending = false;
       post("/api/input", {
         steering: +el.steering.value,
         throttle: +el.throttle.value,
@@ -1520,12 +1528,36 @@
           (i) => +el["aux" + i].value,
         ),
       });
+    };
+
+    const scheduleSliderSend = async () => {
+      sliderUpdatePending = true;
+      if (sliderSendScheduled) return;
+      sliderSendScheduled = true;
+
+      // Read the slider values only when the next request can be sent.
+      while (sliderUpdatePending) {
+        const request = pendingPost;
+        await request;
+        if (request !== pendingPost) continue;
+        if (!sliderUpdatePending) break;
+
+        const delay = sliderSendInterval - (performance.now() - lastChannelPost);
+        if (delay <= 0) {
+          sendChannels();
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, Math.ceil(delay)));
+      }
+
+      sliderSendScheduled = false;
+    };
 
     for (const id of allSticks) {
-      /** Update the slider readout and send the current inputs. */
+      /** Update the slider readout immediately and schedule a channel update. */
       el[id].oninput = () => {
         el["o_" + id].textContent = el[id].value;
-        sendChannels();
+        scheduleSliderSend();
       };
     }
 
@@ -1574,6 +1606,7 @@
     };
 
     el.reset.onclick = () => {
+      sliderUpdatePending = false;
       el.console.textContent = "";
       centerSticks(allSticks);
       setCh3(false);
