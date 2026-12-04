@@ -1,7 +1,4 @@
-* Use sidebar next to .leds instead of settings dialog
-* Move unhide and background settings into sidebar
 * Load firmware .bin or .hex from Web UI
-* Init goes off after 2s?
 * Reset for LED style
 * AUX types
 * Support other operating modes
