@@ -1,3 +1,4 @@
+/** @file Connects the simulator's browser controls and displays to its HTTP and event endpoints. */
 import "./rc-leds.js";
 
 const el = {};
@@ -32,7 +33,13 @@ el.console = document.getElementById("console");
 let pendingPost = Promise.resolve();
 let lastChannelPost = -Infinity;
 
-/** Send simulator requests in the order they were made. */
+/**
+ * Queue a simulator request behind earlier requests, even if an earlier request failed.
+ * @param {string} url Simulator endpoint.
+ * @param {object|BodyInit} body JSON payload or raw request body.
+ * @param {string} [contentType="application/json"] Content type used to encode the body.
+ * @returns {Promise<Response>} Response to this request.
+ */
 const post = (url, body, contentType = "application/json") => {
   const request = pendingPost.then(() => {
     if (url === "/api/input") lastChannelPost = performance.now();
@@ -46,7 +53,10 @@ const post = (url, body, contentType = "application/json") => {
   return request;
 };
 
+/** Open the firmware file picker. */
 el.loadFirmware.onclick = () => el.firmwareFile.click();
+
+/** Upload binary or Intel HEX firmware and report whether the simulator accepted it. */
 el.firmwareFile.onchange = async () => {
   const file = el.firmwareFile.files[0];
   el.firmwareFile.value = "";
@@ -98,6 +108,7 @@ const sendChannels = () => {
   });
 };
 
+/** Coalesce slider changes and send the latest channel values once the request queue and rate limit allow it. */
 const scheduleSliderSend = async () => {
   sliderUpdatePending = true;
   if (sliderSendScheduled) return;
@@ -139,6 +150,7 @@ for (const id of ["five_channel", "initializing", "no_signal"]) {
 
 let initializationTimer;
 
+/** Restart the one-second timer that clears and sends the receiver's initializing state. */
 const scheduleInitializationEnd = () => {
   clearTimeout(initializationTimer);
   initializationTimer = setTimeout(() => {
@@ -149,18 +161,26 @@ const scheduleInitializationEnd = () => {
 
 window.addEventListener("load", scheduleInitializationEnd, { once: true });
 
-/** Set channel 3 and refresh its button. */
+/**
+ * Set channel 3 and refresh its button.
+ * @param {boolean} v Whether channel 3 is on.
+ */
 const setCh3 = (v) => {
   channels.ch3 = v;
   el.ch3.textContent = "CH3 " + (v ? "on" : "off");
   el.ch3.classList.toggle("on", v);
 };
 
+/** Toggle channel 3 and send the resulting RC inputs. */
 el.ch3.onclick = () => {
   setCh3(!channels.ch3);
   sendChannels();
 };
 
+/**
+ * Reset the specified sliders and their numeric readouts to zero.
+ * @param {string[]} ids Slider element IDs.
+ */
 const centerSticks = (ids) => {
   for (const id of ids) {
     el[id].value = 0;
@@ -168,11 +188,13 @@ const centerSticks = (ids) => {
   }
 };
 
+/** Center the steering and throttle sticks and send the resulting RC inputs. */
 el.center.onclick = () => {
   centerSticks(primarySticks);
   sendChannels();
 };
 
+/** Reset the simulator and its controls, then restart the receiver initialization timer. */
 el.reset.onclick = () => {
   sliderUpdatePending = false;
   el.console.textContent = "";
@@ -196,6 +218,10 @@ let armAngle = 0;
 let targetAngle = 0;
 let lastArmFrame = null;
 
+/**
+ * Advance the servo arm toward its target, or snap to it when reduced motion is enabled.
+ * @param {DOMHighResTimeStamp} now Animation frame timestamp in milliseconds.
+ */
 function moveServoArm(now) {
   const distance = targetAngle - armAngle;
   const step = servoDegreesPerMs * Math.max(0, now - lastArmFrame);
@@ -209,6 +235,10 @@ function moveServoArm(now) {
   }
 }
 
+/**
+ * Set the target from a servo pulse, leaving the arm in place when the pulse is absent.
+ * @param {number} pulseUs Pulse width in microseconds. A nonpositive value indicates no pulse.
+ */
 function setServoPulse(pulseUs) {
   // With no pulse the shaft rests at its current angle.
   targetAngle = pulseUs > 0
@@ -220,7 +250,10 @@ function setServoPulse(pulseUs) {
   }
 }
 
-/** Render a simulator state event and append any new console output. */
+/**
+ * Render a simulator snapshot and keep the console scrolled to the bottom if it was already there.
+ * @param {MessageEvent<string>} e Server-sent event containing a JSON snapshot.
+ */
 eventSource.onmessage = (e) => {
   const s = JSON.parse(e.data);
   el.cpuStatus.textContent = s.fault || `${(s.t_ms / 1000).toFixed(4)} s`;

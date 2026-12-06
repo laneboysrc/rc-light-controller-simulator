@@ -1,3 +1,4 @@
+/** @file Defines the simulator's LED output elements and editable layout panel. */
 const ledTemplate = document.createElement("template");
 ledTemplate.innerHTML = `
 <style>
@@ -35,10 +36,12 @@ ledTemplate.innerHTML = `
 <span class="label"><slot></slot><br><span class="value">0</span></span>
 `;
 
+/** Display the brightness and value of an individual output. */
 class RcLed extends HTMLElement {
   #lamp;
   #value;
 
+  /** Attach the lamp and value display to the LED's shadow root. */
   constructor() {
     super();
     const root = this.attachShadow({ mode: "open" });
@@ -47,11 +50,16 @@ class RcLed extends HTMLElement {
     this.#value = root.querySelector(".value");
   }
 
+  /** @returns {DOMRect} Viewport bounds of the lamp used to align its resize handles. */
   get lampBounds() {
     return this.#lamp.getBoundingClientRect();
   }
 
-  /** Render the normalized brightness and the displayed output value. */
+  /**
+   * Render the lamp, its displayed output value, and its tooltip.
+   * @param {number} brightness Normalized lamp brightness from 0 to 1.
+   * @param {number|string} value Dot correction value or switched output label.
+   */
   update(brightness, value) {
     const glow = Math.pow(brightness, 0.6);
     this.#lamp.classList.toggle("lit", brightness > 0);
@@ -494,6 +502,11 @@ panelTemplate.innerHTML = String.raw`
 </div>
 `;
 
+/**
+ * Create the panel's output elements, wire up its controls, and start restoring the saved layout.
+ * @param {ShadowRoot} root Shadow root containing the panel template.
+ * @returns {object} Lifecycle and rendering methods for the panel.
+ */
 function initializeLedPanel(root) {
   const el = {};
   el.leds = root.getElementById("leds");
@@ -514,6 +527,7 @@ function initializeLedPanel(root) {
   el.ledLayoutFile = root.getElementById("led-layout-file");
   el.ledLayoutError = root.getElementById("led-layout-error");
 
+  /** Render an output and sync the label used to size its positioning box. */
   const updateLed = (led, brightness, value) => {
     led.update(brightness, value);
     const positionBox = led.parentElement;
@@ -522,6 +536,7 @@ function initializeLedPanel(root) {
   };
 
   const tlcLedCount = 16;
+  /** Build the default grid with one tile per TLC5940 channel plus the switched output. */
   const leds = Array.from({ length: tlcLedCount + 1 }, (_, i) => {
     const led = document.createElement("rc-led");
     led.textContent = i === tlcLedCount ? "OUT15S" : `OUT${i}`;
@@ -561,11 +576,13 @@ function initializeLedPanel(root) {
   let ledResizeDrag;
   let ledSizeDrag;
 
+  /** Show a layout error, or clear and hide the alert if the message is empty. */
   const showLedLayoutError = (message) => {
     el.ledLayoutError.textContent = message;
     el.ledLayoutError.hidden = !message;
   };
 
+  /** Capture a versioned layout, using the fallback for LEDs still on the default grid. */
   const getLedLayout = (background, fallbackPosition = () => null) => ({
     version: 1,
     background,
@@ -575,6 +592,7 @@ function initializeLedPanel(root) {
     ledSettings: leds.map((led) => ledSettings.get(led) ?? null),
   });
 
+  /** Persist the layout after any pending restore, unless a newer layout request superseded the save. */
   const saveLedLayoutToStorage = async () => {
     if (ledLayoutRestore) {
       // Keep the saved image if a control changes while it is decoding.
@@ -589,6 +607,7 @@ function initializeLedPanel(root) {
     }
   };
 
+  /** Store the LED's settings and apply its dimensions, colors, shape, and visibility. */
   const configureLed = (led, settings) => {
     ledSettings.set(led, settings);
     const style = led.parentElement.style;
@@ -602,6 +621,7 @@ function initializeLedPanel(root) {
     led.hidden = settings.hidden;
   };
 
+  /** Enable the unhide button whenever at least one LED is hidden. */
   const updateShowLeds = () => {
     el.showLeds.disabled = !leds.some((led) => led.hidden);
   };
@@ -610,6 +630,7 @@ function initializeLedPanel(root) {
   const fields = settingsForm.elements;
   let selectedLed;
 
+  /** Align the resize handles to the selected lamp, hiding them if its LED is hidden or unselected. */
   const positionLedSelection = () => {
     el.ledSelection.hidden = !selectedLed || selectedLed.hidden;
     if (el.ledSelection.hidden) return;
@@ -625,18 +646,21 @@ function initializeLedPanel(root) {
   };
   const ledSelectionResizeObserver = new ResizeObserver(positionLedSelection);
 
+  /** Watch the panel and selected LED for size changes that can move the resize handles. */
   const observeSelectedLed = () => {
     if (!selectedLed) return;
     ledSelectionResizeObserver.observe(el.leds);
     ledSelectionResizeObserver.observe(selectedLed);
   };
 
+  /** Sync the off-transparency percentage readout and its accessible value. */
   const updateOffTransparencyValue = () => {
     const percent = `${fields.offTransparency.value}%`;
     fields.offTransparencyValue.value = percent;
     fields.offTransparency.setAttribute("aria-valuetext", percent);
   };
 
+  /** Fill the editing form with the LED's saved settings or their defaults. */
   const populateLedSettings = (led) => {
     const settings = ledSettings.get(led) ?? defaultLedSettings;
     fields.shape.value = settings.shape;
@@ -649,6 +673,7 @@ function initializeLedPanel(root) {
     updateOffTransparencyValue();
   };
 
+  /** Apply form changes, retaining the previous dimensions while size fields are invalid. */
   const applyLedSettings = (event) => {
     if (!selectedLed) return;
     const current = ledSettings.get(selectedLed) ?? defaultLedSettings;
@@ -671,14 +696,17 @@ function initializeLedPanel(root) {
   };
   settingsForm.oninput = applyLedSettings;
   settingsForm.onchange = applyLedSettings;
+  /** Keep submitting the settings form from navigating away from the panel. */
   settingsForm.onsubmit = (event) => event.preventDefault();
 
+  /** End the resize drag and save the layout if the LED changed size. */
   const finishLedSizeDrag = () => {
     const changed = ledSizeDrag?.changed;
     ledSizeDrag = undefined;
     if (changed) saveLedLayoutToStorage();
   };
 
+  /** Switch the sidebar and resize handles to the chosen LED, or return to panel settings. */
   const selectLed = (led) => {
     if (led === selectedLed) return;
 
@@ -698,11 +726,13 @@ function initializeLedPanel(root) {
     positionLedSelection();
   };
 
+  /** Open the settings sidebar for the chosen LED or the entire panel. */
   const showLedSidebar = (led) => {
     el.ledSidebar.hidden = false;
     selectLed(led);
   };
 
+  /** Close the settings sidebar, clear the selection, and return focus to the canvas or LED. */
   const closeLedSidebar = () => {
     const focusTarget = selectedLed && !selectedLed.hidden ? selectedLed : el.leds;
     focusTarget.focus({ preventScroll: true });
@@ -711,6 +741,7 @@ function initializeLedPanel(root) {
   };
   root.getElementById("close-led-sidebar").onclick = closeLedSidebar;
 
+  /** Unhide all LEDs, focus the first one restored, and save the new layout. */
   el.showLeds.onclick = () => {
     const hiddenLeds = leds.filter((led) => led.hidden);
     hiddenLeds.forEach((led) => configureLed(led, { ...ledSettings.get(led), hidden: false }));
@@ -719,6 +750,11 @@ function initializeLedPanel(root) {
     saveLedLayoutToStorage();
   };
 
+  /**
+   * Read an image file as an embedded data URL for layout storage.
+   * @param {File} file Selected background image.
+   * @returns {Promise<string>} Data URL containing the file contents.
+   */
   const readImageData = (file) => new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
@@ -726,13 +762,19 @@ function initializeLedPanel(root) {
     reader.readAsDataURL(file.type.startsWith("image/") ? file : file.slice());
   });
 
+  /** Check for a base64 data URL with an image or generic binary media type. */
   const isLedImageUrl = (url) =>
     typeof url === "string" &&
     /^data:(?:image\/[\w.+-]+|application\/octet-stream);base64,[A-Za-z0-9+/]+={0,2}$/i.test(url);
 
+  /** Check that a decoded image dimension is a positive whole number of pixels. */
   const isImageDimension = (size) => Number.isInteger(size) && size > 0;
 
-  /** Validate and decode an embedded image before applying it to the panel. */
+  /**
+   * Validate an embedded image and read its intrinsic dimensions.
+   * @param {string|null} url Background data URL, or null for no image.
+   * @returns {Promise<{url: string, width: number, height: number}|null>} Image URL and intrinsic dimensions.
+   */
   const decodeLedBackground = async (url) => {
     if (url === null) return null;
     if (!isLedImageUrl(url)) {
@@ -749,6 +791,7 @@ function initializeLedPanel(root) {
     return { url, width, height };
   };
 
+  /** Apply the decoded background and its aspect ratio, or clear the image and custom panel width. */
   const setLedBackground = (background) => {
     ledResizeDrag = undefined;
     ledBackground = background;
@@ -759,6 +802,7 @@ function initializeLedPanel(root) {
     if (!background) el.leds.style.removeProperty("--led-panel-width");
   };
 
+  /** Apply the panel background transparency from its slider. */
   const updateLedBackgroundTransparency = () => {
     el.leds.style.setProperty("--led-background-transparency", `${el.ledBackgroundTransparency.value}%`);
   };
@@ -766,6 +810,7 @@ function initializeLedPanel(root) {
   el.ledBackgroundTransparency.onchange = saveLedLayoutToStorage;
   el.showLedLabels.onchange = saveLedLayoutToStorage;
 
+  /** Decode and save the selected background if the request is still current. */
   el.ledBackground.onchange = async () => {
     const file = el.ledBackground.files[0];
     if (!file) return;
@@ -785,12 +830,14 @@ function initializeLedPanel(root) {
     }
   };
 
+  /** Set the requested panel width in pixels and record the width allowed by the CSS constraints. */
   const setLedPanelWidth = (width) => {
     el.leds.style.setProperty("--led-panel-width", `${Math.max(0, width)}px`);
     const actualWidth = el.leds.getBoundingClientRect().width;
     el.leds.style.setProperty("--led-panel-width", `${actualWidth}px`);
   };
 
+  /** Start a panel resize and capture its pointer while a background image is displayed. */
   el.ledResize.onpointerdown = (event) => {
     if (!ledBackground || event.button !== 0 || ledResizeDrag || ledSizeDrag) return;
 
@@ -799,6 +846,7 @@ function initializeLedPanel(root) {
     el.ledResize.setPointerCapture(event.pointerId);
   };
 
+  /** Resize the panel along its diagonal while keeping the background's aspect ratio. */
   el.ledResize.onpointermove = (event) => {
     if (ledResizeDrag?.pointerId !== event.pointerId) return;
 
@@ -809,15 +857,27 @@ function initializeLedPanel(root) {
     setLedPanelWidth(width + widthChange);
   };
 
+  /** Clear panel resize state when the matching pointer capture ends. */
   el.ledResize.onlostpointercapture = (event) => {
     if (ledResizeDrag?.pointerId === event.pointerId) ledResizeDrag = undefined;
   };
 
-  /** Express the requested position as a percentage of the LED's available travel. */
+  /**
+   * Express the requested offset as a clamped percentage of the available travel.
+   * @param {number} offset Requested displacement in pixels.
+   * @param {number} travel Available movement in pixels along that axis.
+   * @returns {number} Position from 0 to 100, or zero when there is no room to move.
+   */
   const travelPercent = (offset, travel) =>
     travel > 0 ? Math.min(100, Math.max(0, 100 * offset / travel)) : 0;
 
-  /** Convert viewport coordinates into a position within the LED panel. */
+  /**
+   * Convert the top-left of an LED's positioning box to percentages of its available travel.
+   * @param {DOMRect} rect Current bounds of the positioning box.
+   * @param {number} [left] Desired viewport x-coordinate, defaulting to the box's left edge.
+   * @param {number} [top] Desired viewport y-coordinate, defaulting to the box's top edge.
+   * @returns {{x: number, y: number}} Position relative to the panel's usable area.
+   */
   const ledPositionAt = (rect, left = rect.left, top = rect.top) => {
     const panel = el.leds.getBoundingClientRect();
     const x = travelPercent(left - panel.left - el.leds.clientLeft, el.leds.clientWidth - rect.width);
@@ -825,6 +885,7 @@ function initializeLedPanel(root) {
     return { x, y };
   };
 
+  /** Place an LED at the given percentages, or return it to the default grid if no position is supplied. */
   const placeLed = (led, position) => {
     const positionBox = led.parentElement;
     if (!position) {
@@ -841,6 +902,7 @@ function initializeLedPanel(root) {
     if (led === selectedLed) positionLedSelection();
   };
 
+  /** Capture the resize pointer and snapshot the selected lamp's initial size and position. */
   el.ledSelection.onpointerdown = (event) => {
     const handle = event.target.closest(".led-size-handle");
     if (!handle || event.button !== 0 || !selectedLed || ledSizeDrag || ledDrag || ledResizeDrag) return;
@@ -863,8 +925,10 @@ function initializeLedPanel(root) {
     handle.setPointerCapture(event.pointerId);
   };
 
+  /** Round and constrain an LED dimension to 1–1000 units, with each unit equal to a thousandth of the panel width. */
   const clampLedSize = (value) => Math.min(1000, Math.max(1, Math.round(value)));
 
+  /** Resize the selected LED on the active handle's axes while anchoring the opposite edge when possible. */
   el.ledSelection.onpointermove = (event) => {
     if (ledSizeDrag?.pointerId !== event.pointerId) return;
 
@@ -887,6 +951,7 @@ function initializeLedPanel(root) {
     drag.changed = true;
   };
 
+  /** Finish the LED resize when the matching pointer capture ends. */
   el.ledSelection.onlostpointercapture = (event) => {
     if (ledSizeDrag?.pointerId === event.pointerId) finishLedSizeDrag();
   };
@@ -912,6 +977,7 @@ function initializeLedPanel(root) {
     led.setPointerCapture(event.pointerId);
   };
 
+  /** Move the LED once the pointer passes the four-pixel drag threshold. */
   el.leds.onpointermove = (event) => {
     if (ledDrag?.pointerId !== event.pointerId) return;
 
@@ -923,6 +989,7 @@ function initializeLedPanel(root) {
     ledDragged = true;
   };
 
+  /** Save any completed LED move and clear the matching drag state. */
   el.leds.onlostpointercapture = (event) => {
     if (ledDrag?.pointerId !== event.pointerId) return;
     if (ledDragged) saveLedLayoutToStorage();
@@ -936,12 +1003,14 @@ function initializeLedPanel(root) {
   let ledStyleTarget;
   let ledStyleClipboard;
 
+  /** Close the style menu and restore focus to its LED if focus was inside the menu. */
   const closeLedStyleMenu = () => {
     const restoreFocus = ledStyleMenu.contains(root.activeElement);
     ledStyleMenu.hidePopover();
     if (restoreFocus) ledStyleTarget.focus({ preventScroll: true });
   };
 
+  /** Open the LED's style menu at the requested viewport coordinates, keeping it on screen. */
   const openLedStyleMenu = (led, x, y) => {
     if (ledStyleMenu.matches(":popover-open")) ledStyleMenu.hidePopover();
     ledStyleTarget = led;
@@ -955,12 +1024,14 @@ function initializeLedPanel(root) {
     copyLedStyle.focus({ preventScroll: true });
   };
 
+  /** Copy the target LED's dimensions, shape, colors, and off transparency. */
   copyLedStyle.onclick = () => {
     const { hidden, ...style } = ledSettings.get(ledStyleTarget) ?? defaultLedSettings;
     ledStyleClipboard = style;
     closeLedStyleMenu();
   };
 
+  /** Apply and save a style while preserving the target LED's visibility. */
   const applyLedStyle = (style) => {
     configureLed(ledStyleTarget, { ...style, hidden: ledStyleTarget.hidden });
     if (ledStyleTarget === selectedLed) {
@@ -971,12 +1042,15 @@ function initializeLedPanel(root) {
     closeLedStyleMenu();
   };
 
+  /** Apply the copied style when one is available. */
   pasteLedStyle.onclick = () => {
     if (ledStyleClipboard) applyLedStyle(ledStyleClipboard);
   };
 
+  /** Restore the default style for the menu's target LED. */
   resetLedStyle.onclick = () => applyLedStyle(defaultLedSettings);
 
+  /** Open style actions for an LED when no LED move or resize is active. */
   el.leds.oncontextmenu = (event) => {
     const led = event.target.closest("rc-led");
     if (!led && !ledDrag && !ledSizeDrag) return;
@@ -984,13 +1058,14 @@ function initializeLedPanel(root) {
     if (led && !ledDrag && !ledSizeDrag) openLedStyleMenu(led, event.clientX, event.clientY);
   };
 
-  // Dismiss on a new press, so releasing the right button that opened the menu leaves it open.
+  /** Dismiss the style menu on a new press outside it, so releasing the opening press leaves it open. */
   const dismissMenuOnPointerDown = (event) => {
     if (!event.composedPath().includes(ledStyleMenu) && ledStyleMenu.matches(":popover-open")) {
       closeLedStyleMenu();
     }
   };
 
+  /** On Escape, close the style menu first, then step back from LED settings or close the sidebar. */
   const dismissOnEscape = (event) => {
     if (event.key !== "Escape" || event.defaultPrevented) return;
     if (ledStyleMenu.matches(":popover-open")) {
@@ -1010,6 +1085,7 @@ function initializeLedPanel(root) {
     }
   };
 
+  /** Open the settings for the clicked LED or canvas, ignoring resize controls and completed drags. */
   el.leds.onclick = (event) => {
     if (event.target.closest("#led-selection, #led-resize") || (event.detail > 0 && ledDragged)) return;
     showLedSidebar(event.target.closest("rc-led") ?? undefined);
@@ -1022,6 +1098,7 @@ function initializeLedPanel(root) {
     ["ArrowDown", [0, 5]],
   ]);
 
+  /** Resize the panel in 20-pixel steps with the arrow keys while it has a background. */
   el.ledResize.onkeydown = (event) => {
     const step = ledSteps.get(event.key);
     if (!ledBackground || !step) return;
@@ -1029,6 +1106,7 @@ function initializeLedPanel(root) {
     setLedPanelWidth(el.leds.getBoundingClientRect().width + 4 * (step[0] + step[1]));
   };
 
+  /** Let the keyboard open settings or style actions and move a focused LED in five-pixel steps. */
   el.leds.onkeydown = (event) => {
     if (event.target === el.leds && (event.key === "Enter" || event.key === " ")) {
       event.preventDefault();
@@ -1067,6 +1145,7 @@ function initializeLedPanel(root) {
 
   let lastLedLayoutFilename = "rc-led-layout.json";
 
+  /** Export the layout as JSON with a position for every output and the background embedded. */
   el.saveLedLayout.onclick = () => {
     const filename = window.prompt("Save layout as", lastLedLayoutFilename)?.trim();
     if (!filename) return;
@@ -1083,13 +1162,20 @@ function initializeLedPanel(root) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  /** Open the layout JSON file picker. */
   el.loadLedLayout.onclick = () => el.ledLayoutFile.click();
 
+  /** Check that a coordinate is a finite percentage from 0 to 100. */
   const isLedCoordinate = (value) => Number.isFinite(value) && value >= 0 && value <= 100;
+  /** Check that transparency is a whole-number percentage. */
   const isTransparency = (value) => Number.isInteger(value) && isLedCoordinate(value);
+  /** Check that both axes of a saved position contain valid percentages. */
   const isLedPosition = (position) => isLedCoordinate(position?.x) && isLedCoordinate(position?.y);
+  /** Check that a saved size is a whole number within the supported range. */
   const isLedSize = (value) => Number.isInteger(value) && value === clampLedSize(value);
+  /** Check that a saved color is a six-digit hexadecimal CSS color. */
   const isLedColor = (value) => typeof value === "string" && /^#[\da-f]{6}$/i.test(value);
+  /** Validate one saved LED's settings, accepting defaults and the legacy transparent off color. */
   const isLedSetting = (settings) => settings === null || (
     (settings?.shape === "round" || settings?.shape === "rectangular") &&
     isLedSize(settings.width) && isLedSize(settings.height) && isLedColor(settings.onColor) &&
@@ -1098,6 +1184,13 @@ function initializeLedPanel(root) {
     (settings.offTransparency === undefined || isTransparency(settings.offTransparency)) &&
     typeof settings.hidden === "boolean"
   );
+  /**
+   * Validate version 1 layout fields, including older files without a switched output.
+   * The supplied position check controls whether an LED may use its default grid cell.
+   * @param {unknown} layout Parsed layout data.
+   * @param {function(unknown): boolean} validatePosition Check to apply to each saved position.
+   * @returns {boolean} Whether the layout fields are valid. The background is validated separately.
+   */
   const isLedLayout = (layout, validatePosition) =>
     layout?.version === 1 && Array.isArray(layout.leds) &&
     (layout.leds.length === tlcLedCount || layout.leds.length === leds.length) &&
@@ -1107,6 +1200,7 @@ function initializeLedPanel(root) {
     (layout.ledSettings === undefined || (Array.isArray(layout.ledSettings) &&
       layout.ledSettings.length === layout.leds.length && layout.ledSettings.every(isLedSetting)));
 
+  /** Apply a layout or reset to defaults, translating the legacy transparent off color into a percentage. */
   const applyLedLayout = (background, {
     leds: positions = [], ledSettings: settings = [], backgroundTransparency = 0, showLedLabels = true,
   } = {}) => {
@@ -1131,6 +1225,7 @@ function initializeLedPanel(root) {
     el.ledBackground.value = "";
   };
 
+  /** Import a layout file after validating the JSON and decoding its embedded background. */
   el.ledLayoutFile.onchange = async () => {
     const file = el.ledLayoutFile.files[0];
     el.ledLayoutFile.value = "";
@@ -1155,6 +1250,7 @@ function initializeLedPanel(root) {
     }
   };
 
+  /** Restore the default layout and clear browser storage after the user confirms. */
   el.clearLedLayout.onclick = () => {
     if (!window.confirm(
       "Clearing the layout cannot be undone. Use “Save layout” to save your current layout first.\n\nClear the layout now?"
@@ -1170,7 +1266,7 @@ function initializeLedPanel(root) {
     }
   };
 
-  /** Restore the locally saved LED layout and decode the background before applying it. */
+  /** Restore saved settings and positions immediately, then apply the background when decoding finishes. */
   const restoreLedLayout = async () => {
     const request = ++ledLayoutRequest;
     try {
@@ -1196,6 +1292,7 @@ function initializeLedPanel(root) {
   ledLayoutRestore = restoreLedLayout().finally(() => { ledLayoutRestore = undefined; });
 
   return {
+    /** Register document-level dismissal handlers and resume observing the selected LED. */
     connect() {
       const doc = root.ownerDocument;
       doc.addEventListener("pointerdown", dismissMenuOnPointerDown);
@@ -1204,6 +1301,7 @@ function initializeLedPanel(root) {
       positionLedSelection();
     },
 
+    /** Remove document-level handlers and stop observing selection geometry. */
     disconnect() {
       const doc = root.ownerDocument;
       doc.removeEventListener("pointerdown", dismissMenuOnPointerDown);
@@ -1211,6 +1309,7 @@ function initializeLedPanel(root) {
       ledSelectionResizeObserver.disconnect();
     },
 
+    /** Render the TLC5940 channels and the separate switched output. */
     update(brightness, dc, out15s) {
       brightness.forEach((level, i) => updateLed(leds[i], level, dc[i]));
       updateLed(switchedLed, Number(out15s), out15s ? "On" : "Off");
@@ -1218,9 +1317,11 @@ function initializeLedPanel(root) {
   };
 }
 
+/** Host the editable LED panel and display the latest simulator output values. */
 class RcLeds extends HTMLElement {
   #panel;
 
+  /** Attach the panel template and initialize its controls. */
   constructor() {
     super();
     const root = this.attachShadow({ mode: "open" });
@@ -1228,15 +1329,22 @@ class RcLeds extends HTMLElement {
     this.#panel = initializeLedPanel(root);
   }
 
+  /** Start panel listeners and observation when the element enters the document. */
   connectedCallback() {
     this.#panel.connect();
   }
 
+  /** Release panel listeners and observation when the element leaves the document. */
   disconnectedCallback() {
     this.#panel.disconnect();
   }
 
-  /** Render the TLC brightness and dot correction values and the switched output. */
+  /**
+   * Render a simulator snapshot of the TLC5940 channels and switched output.
+   * @param {number[]} brightness Normalized brightness by TLC5940 channel.
+   * @param {number[]} dc Dot correction values by TLC5940 channel.
+   * @param {boolean} out15s Whether the switched output is on.
+   */
   update(brightness, dc, out15s) {
     this.#panel.update(brightness, dc, out15s);
   }
