@@ -1,0 +1,203 @@
+:root {
+  --bg: #f4f5f7;
+  --card: #ffcf0d;
+  --header: #ff9900;
+  --fg: #000;
+  --mute: #000;
+  --line: #000;
+  --acc: #2563eb;
+  --led-off: #d6d9e0;
+  --bad: #c62828;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12151c;
+    --card: #1b2029;
+    --fg: #e6e9ef;
+    --mute: #8b93a3;
+    --line: #2b3240;
+    --acc: #6ea0ff;
+    --led-off: #2a303c;
+    --bad: #ff6b6b;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, sans-serif;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 18px;
+  background: var(--header);
+}
+
+header h1 {
+  font-size: 1.6em;
+  margin: 0 auto 0 0;
+}
+
+.header-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+#firmware-status {
+  flex-basis: 100%;
+  margin: 0;
+  color: #000;
+  overflow-wrap: anywhere;
+}
+
+#firmware-status:empty {
+  position: absolute;
+}
+
+.sim-speed {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1px solid #000;
+  border-radius: 50%;
+  background: #ff3030;
+}
+
+.sim-speed.in-range {
+  background: #22e64b;
+}
+
+main {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 14px;
+  padding: 14px;
+  max-width: 1300px;
+  margin: auto;
+}
+
+.card {
+  background: var(--card);
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.card h2 {
+  display: inline-block;
+  margin: 0 0 10px;
+  font-size: 1.2em;
+}
+
+.wide {
+  grid-column: 1/-1;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+}
+
+.row label {
+  width: 84px;
+  color: var(--mute);
+}
+
+.row label.frame-option {
+  width: auto;
+}
+
+.row input[type=range] {
+  flex: 1;
+}
+
+.row output {
+  width: 40px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+button {
+  background: var(--card);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 11px;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--acc);
+}
+
+button.on {
+  background: var(--acc);
+  color: #fff;
+  border-color: var(--acc);
+}
+
+pre {
+  margin: 0;
+  height: 230px;
+  overflow: auto;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px;
+  font: 12px/1.35 ui-monospace, monospace;
+  white-space: pre-wrap;
+}
+
+.pin {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 2px 5px;
+  color: var(--mute);
+}
+
+.pin.hi {
+  color: var(--fg);
+  border-color: var(--acc);
+}
+
+.pin.out b {
+  color: var(--acc);
+}
+
+.servo {
+  position: relative;
+  height: 26px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.servo div {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  width: 4px;
+  background: var(--acc);
+  border-radius: 2px;
+  transform: translateX(-2px);
+}
+
+.servo-model {
+  display: block;
+  width: 100%;
+  height: 200px;
+}
