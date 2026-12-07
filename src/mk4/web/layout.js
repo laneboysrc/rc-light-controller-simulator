@@ -7,7 +7,7 @@ const leds = document.getElementById("led-panel");
 const controls = document.getElementById("control-cards");
 const landscapeAvailable = matchMedia("(min-width: 1024px)");
 
-let preferredLayout = "portrait";
+let preferredLayout = matchMedia("(width > 1024px)").matches ? "landscape" : "portrait";
 let ledShare = 50;
 let grabOffset = 0;
 
