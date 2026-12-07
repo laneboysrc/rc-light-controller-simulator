@@ -28,6 +28,7 @@ def _read_firmware_config(firmware: bytes) -> dict | None:
             "slave_output": parser.get(structure, ("flags", "slave_output")),
         }
         config["flags2"] = {
+            "multi_aux": parser.get(structure, ("flags2", "multi_aux")),
             "servo_output_enabled": parser.get(structure, ("flags2", "servo_output_enabled")),
         }
     except (KeyError, ValueError, OSError):
@@ -45,6 +46,7 @@ class Simulation:
         self._stop = False
         self._build(firmware)
         self._firmware_config = _read_firmware_config(firmware)
+        self._firmware_revision = 0
         self.thread = threading.Thread(
             target=self._loop, name="sim", daemon=True)
 
@@ -67,6 +69,7 @@ class Simulation:
         with self.lock:
             self._restart(firmware, **self.board.inputs())
             self._firmware_config = _read_firmware_config(firmware)
+            self._firmware_revision += 1
 
     def _restart(self, firmware: bytes, **inputs) -> None:
         console_seq = self.board.console_seq
@@ -110,6 +113,7 @@ class Simulation:
         with self.lock:
             s = self.board.snapshot()
             s["firmware_config"] = self._firmware_config
+            s["firmware_revision"] = self._firmware_revision
         s["measured_speed"] = round(self.measured_speed, 2)
         return s
 

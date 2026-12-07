@@ -32,7 +32,8 @@ let firmwareStatus;
 let latestSnapshot;
 
 // MASTER_MODE_T values from config_v2.json.
-const supportedFirmwareModes = new Set([1, 4]); // MASTER_WITH_UART_READER, STAND_ALONE
+const uartReaderMode = 1; // MASTER_WITH_UART_READER
+const supportedFirmwareModes = new Set([uartReaderMode, 4]); // STAND_ALONE is 4.
 const unsupportedFirmwareModeNames = new Map([
   [0, "Servo reader"],
   [2, "CPPM"],
@@ -182,6 +183,20 @@ el.protocol.onchange = () => {
   updateChannelVisibility();
   sendChannels();
 };
+
+/** Select the protocol for newly loaded firmware when its configuration specifies one. */
+function applyFirmwareProtocol(config) {
+  const multiAux = config?.flags2?.multi_aux;
+  if (multiAux) {
+    el.protocol.value = "5-channel";
+  } else if (multiAux === 0 && config.mode === uartReaderMode) {
+    el.protocol.value = "3-channel";
+  } else {
+    return;
+  }
+  el.protocol.onchange();
+}
+
 el.initializing.onchange = el.no_signal.onchange = sendChannels;
 
 let initializationTimer;
@@ -255,7 +270,11 @@ updateLanguage();
  */
 eventSource.onmessage = (e) => {
   const s = JSON.parse(e.data);
+  const firmwareLoaded = !latestSnapshot || s.firmware_revision !== latestSnapshot.firmware_revision;
   latestSnapshot = s;
+  if (firmwareLoaded) {
+    applyFirmwareProtocol(s.firmware_config);
+  }
   renderReadouts(s);
 
   el.servo.hidden = !s.firmware_config?.flags2?.servo_output_enabled;
