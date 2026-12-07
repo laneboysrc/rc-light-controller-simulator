@@ -1,0 +1,2355 @@
+[
+  {
+    "enum": "LIGHT_PROGRAM_RUN_STATE_T",
+    "header": "/home/werner/scratchpad/config.h.test/globals.h",
+    "size": 4,
+    "alignment": 4,
+    "signed": false,
+    "endianness": "little",
+    "compiler": {
+      "cc": "arm-none-eabi-gcc",
+      "flags": [
+        "-mthumb",
+        "-mcpu=cortex-m0plus",
+        "-mlittle-endian",
+        "-std=c99",
+        "-Os",
+        "-funsigned-char",
+        "-funsigned-bitfields",
+        "-fshort-enums",
+        "-fpack-struct=4",
+        "-DNODEBUG",
+        "-DENABLE_SERVO_READER",
+        "-DENABLE_PREPROCESSOR_READER",
+        "-DENABLE_IBUS_READER",
+        "-DENABLE_SBUS_READER"
+      ]
+    },
+    "values": [
+      {
+        "name": "RUN_WHEN_LIGHT_SWITCH_POSITION",
+        "value": 1
+      },
+      {
+        "name": "RUN_WHEN_LIGHT_SWITCH_POSITION_1",
+        "value": 2
+      },
+      {
+        "name": "RUN_WHEN_LIGHT_SWITCH_POSITION_2",
+        "value": 4
+      },
+      {
+        "name": "RUN_WHEN_LIGHT_SWITCH_POSITION_3",
+        "value": 8
+      },
+      {
+        "name": "RUN_WHEN_LIGHT_SWITCH_POSITION_4",
+        "value": 16
+      },
+      {
+        "name": "RUN_WHEN_LIGHT_SWITCH_POSITION_5",
+        "value": 32
+      },
+      {
+        "name": "RUN_WHEN_LIGHT_SWITCH_POSITION_6",
+        "value": 64
+      },
+      {
+        "name": "RUN_WHEN_LIGHT_SWITCH_POSITION_7",
+        "value": 128
+      },
+      {
+        "name": "RUN_WHEN_LIGHT_SWITCH_POSITION_8",
+        "value": 256
+      },
+      {
+        "name": "RUN_WHEN_NEUTRAL",
+        "value": 512
+      },
+      {
+        "name": "RUN_WHEN_FORWARD",
+        "value": 1024
+      },
+      {
+        "name": "RUN_WHEN_REVERSING",
+        "value": 2048
+      },
+      {
+        "name": "RUN_WHEN_BRAKING",
+        "value": 4096
+      },
+      {
+        "name": "RUN_WHEN_INDICATOR_LEFT",
+        "value": 8192
+      },
+      {
+        "name": "RUN_WHEN_INDICATOR_RIGHT",
+        "value": 16384
+      },
+      {
+        "name": "RUN_WHEN_HAZARD",
+        "value": 32768
+      },
+      {
+        "name": "RUN_WHEN_BLINK_FLAG",
+        "value": 65536
+      },
+      {
+        "name": "RUN_WHEN_BLINK_LEFT",
+        "value": 131072
+      },
+      {
+        "name": "RUN_WHEN_BLINK_RIGHT",
+        "value": 262144
+      },
+      {
+        "name": "RUN_WHEN_PROGRAM_STATE_0",
+        "value": 16777216
+      },
+      {
+        "name": "RUN_WHEN_PROGRAM_STATE_1",
+        "value": 33554432
+      },
+      {
+        "name": "RUN_WHEN_PROGRAM_STATE_2",
+        "value": 67108864
+      },
+      {
+        "name": "RUN_WHEN_PROGRAM_STATE_3",
+        "value": 134217728
+      },
+      {
+        "name": "RUN_WHEN_PROGRAM_STATE_4",
+        "value": 268435456
+      }
+    ]
+  },
+  {
+    "enum": "LIGHT_PROGRAM_PRIORITY_STATE_T",
+    "header": "/home/werner/scratchpad/config.h.test/globals.h",
+    "size": 2,
+    "alignment": 2,
+    "signed": false,
+    "endianness": "little",
+    "compiler": {
+      "cc": "arm-none-eabi-gcc",
+      "flags": [
+        "-mthumb",
+        "-mcpu=cortex-m0plus",
+        "-mlittle-endian",
+        "-std=c99",
+        "-Os",
+        "-funsigned-char",
+        "-funsigned-bitfields",
+        "-fshort-enums",
+        "-fpack-struct=4",
+        "-DNODEBUG",
+        "-DENABLE_SERVO_READER",
+        "-DENABLE_PREPROCESSOR_READER",
+        "-DENABLE_IBUS_READER",
+        "-DENABLE_SBUS_READER"
+      ]
+    },
+    "values": [
+      {
+        "name": "RUN_WHEN_NORMAL_OPERATION",
+        "value": 0
+      },
+      {
+        "name": "RUN_WHEN_NO_SIGNAL",
+        "value": 1
+      },
+      {
+        "name": "RUN_WHEN_INITIALIZING",
+        "value": 2
+      },
+      {
+        "name": "RUN_WHEN_SERVO_OUTPUT_SETUP_CENTRE",
+        "value": 4
+      },
+      {
+        "name": "RUN_WHEN_SERVO_OUTPUT_SETUP_LEFT",
+        "value": 8
+      },
+      {
+        "name": "RUN_WHEN_SERVO_OUTPUT_SETUP_RIGHT",
+        "value": 16
+      },
+      {
+        "name": "RUN_WHEN_REVERSING_SETUP_STEERING",
+        "value": 32
+      },
+      {
+        "name": "RUN_WHEN_REVERSING_SETUP_THROTTLE",
+        "value": 64
+      },
+      {
+        "name": "RUN_WHEN_GEAR_CHANGED",
+        "value": 128
+      },
+      {
+        "name": "RUN_WHEN_SHELF_QUEEN_MODE",
+        "value": 256
+      }
+    ]
+  },
+  {
+    "enum": "LIGHT_PROGRAM_CAR_STATE_T",
+    "header": "/home/werner/scratchpad/config.h.test/globals.h",
+    "size": 4,
+    "alignment": 4,
+    "signed": false,
+    "endianness": "little",
+    "compiler": {
+      "cc": "arm-none-eabi-gcc",
+      "flags": [
+        "-mthumb",
+        "-mcpu=cortex-m0plus",
+        "-mlittle-endian",
+        "-std=c99",
+        "-Os",
+        "-funsigned-char",
+        "-funsigned-bitfields",
+        "-fshort-enums",
+        "-fpack-struct=4",
+        "-DNODEBUG",
+        "-DENABLE_SERVO_READER",
+        "-DENABLE_PREPROCESSOR_READER",
+        "-DENABLE_IBUS_READER",
+        "-DENABLE_SBUS_READER"
+      ]
+    },
+    "values": [
+      {
+        "name": "CAR_STATE_LIGHT_SWITCH_POSITION",
+        "value": 1
+      },
+      {
+        "name": "CAR_STATE_LIGHT_SWITCH_POSITION_1",
+        "value": 2
+      },
+      {
+        "name": "CAR_STATE_LIGHT_SWITCH_POSITION_2",
+        "value": 4
+      },
+      {
+        "name": "CAR_STATE_LIGHT_SWITCH_POSITION_3",
+        "value": 8
+      },
+      {
+        "name": "CAR_STATE_LIGHT_SWITCH_POSITION_4",
+        "value": 16
+      },
+      {
+        "name": "CAR_STATE_LIGHT_SWITCH_POSITION_5",
+        "value": 32
+      },
+      {
+        "name": "CAR_STATE_LIGHT_SWITCH_POSITION_6",
+        "value": 64
+      },
+      {
+        "name": "CAR_STATE_LIGHT_SWITCH_POSITION_7",
+        "value": 128
+      },
+      {
+        "name": "CAR_STATE_LIGHT_SWITCH_POSITION_8",
+        "value": 256
+      },
+      {
+        "name": "CAR_STATE_NEUTRAL",
+        "value": 512
+      },
+      {
+        "name": "CAR_STATE_FORWARD",
+        "value": 1024
+      },
+      {
+        "name": "CAR_STATE_REVERSING",
+        "value": 2048
+      },
+      {
+        "name": "CAR_STATE_BRAKING",
+        "value": 4096
+      },
+      {
+        "name": "CAR_STATE_INDICATOR_LEFT",
+        "value": 8192
+      },
+      {
+        "name": "CAR_STATE_INDICATOR_RIGHT",
+        "value": 16384
+      },
+      {
+        "name": "CAR_STATE_HAZARD",
+        "value": 32768
+      },
+      {
+        "name": "CAR_STATE_BLINK_FLAG",
+        "value": 65536
+      },
+      {
+        "name": "CAR_STATE_BLINK_LEFT",
+        "value": 131072
+      },
+      {
+        "name": "CAR_STATE_BLINK_RIGHT",
+        "value": 262144
+      },
+      {
+        "name": "CAR_STATE_SERVO_OUTPUT_SETUP_CENTRE",
+        "value": 16777216
+      },
+      {
+        "name": "CAR_STATE_SERVO_OUTPUT_SETUP_LEFT",
+        "value": 33554432
+      },
+      {
+        "name": "CAR_STATE_SERVO_OUTPUT_SETUP_RIGHT",
+        "value": 67108864
+      },
+      {
+        "name": "CAR_STATE_REVERSING_SETUP_STEERING",
+        "value": 134217728
+      },
+      {
+        "name": "CAR_STATE_REVERSING_SETUP_THROTTLE",
+        "value": 268435456
+      }
+    ]
+  },
+  {
+    "enum": "ROM_SECTION_T",
+    "header": "/home/werner/scratchpad/config.h.test/globals.h",
+    "size": 2,
+    "alignment": 2,
+    "signed": false,
+    "endianness": "little",
+    "compiler": {
+      "cc": "arm-none-eabi-gcc",
+      "flags": [
+        "-mthumb",
+        "-mcpu=cortex-m0plus",
+        "-mlittle-endian",
+        "-std=c99",
+        "-Os",
+        "-funsigned-char",
+        "-funsigned-bitfields",
+        "-fshort-enums",
+        "-fpack-struct=4",
+        "-DNODEBUG",
+        "-DENABLE_SERVO_READER",
+        "-DENABLE_PREPROCESSOR_READER",
+        "-DENABLE_IBUS_READER",
+        "-DENABLE_SBUS_READER"
+      ]
+    },
+    "values": [
+      {
+        "name": "EMPTY",
+        "value": 65535
+      },
+      {
+        "name": "CONFIG_SECTION",
+        "value": 1
+      },
+      {
+        "name": "GAMMA_TABLE",
+        "value": 2
+      },
+      {
+        "name": "LOCAL_LEDS",
+        "value": 16
+      },
+      {
+        "name": "SLAVE_LEDS",
+        "value": 32
+      },
+      {
+        "name": "LIGHT_PROGRAMS",
+        "value": 48
+      }
+    ]
+  },
+  {
+    "struct": "MAGIC_T",
+    "header": "/home/werner/scratchpad/config.h.test/globals.h",
+    "size": 8,
+    "alignment": 4,
+    "endianness": "little",
+    "compiler": {
+      "cc": "arm-none-eabi-gcc",
+      "flags": [
+        "-mthumb",
+        "-mcpu=cortex-m0plus",
+        "-mlittle-endian",
+        "-std=c99",
+        "-Os",
+        "-funsigned-char",
+        "-funsigned-bitfields",
+        "-fshort-enums",
+        "-fpack-struct=4",
+        "-DNODEBUG",
+        "-DENABLE_SERVO_READER",
+        "-DENABLE_PREPROCESSOR_READER",
+        "-DENABLE_IBUS_READER",
+        "-DENABLE_SBUS_READER"
+      ]
+    },
+    "members": [
+      {
+        "name": "magic_value",
+        "type": "uint32_t",
+        "offset": 0,
+        "size": 4
+      },
+      {
+        "name": "type",
+        "type": "ROM_SECTION_T",
+        "offset": 4,
+        "size": 2
+      },
+      {
+        "name": "version",
+        "type": "uint16_t",
+        "offset": 6,
+        "size": 2
+      }
+    ]
+  },
+  {
+    "struct": "GAMMA_TABLE_T",
+    "header": "/home/werner/scratchpad/config.h.test/globals.h",
+    "size": 268,
+    "alignment": 4,
+    "endianness": "little",
+    "compiler": {
+      "cc": "arm-none-eabi-gcc",
+      "flags": [
+        "-mthumb",
+        "-mcpu=cortex-m0plus",
+        "-mlittle-endian",
+        "-std=c99",
+        "-Os",
+        "-funsigned-char",
+        "-funsigned-bitfields",
+        "-fshort-enums",
+        "-fpack-struct=4",
+        "-DNODEBUG",
+        "-DENABLE_SERVO_READER",
+        "-DENABLE_PREPROCESSOR_READER",
+        "-DENABLE_IBUS_READER",
+        "-DENABLE_SBUS_READER"
+      ]
+    },
+    "members": [
+      {
+        "name": "magic",
+        "type": "MAGIC_T",
+        "offset": 0,
+        "size": 8,
+        "members": [
+          {
+            "name": "magic_value",
+            "type": "uint32_t",
+            "offset": 0,
+            "size": 4
+          },
+          {
+            "name": "type",
+            "type": "ROM_SECTION_T",
+            "offset": 4,
+            "size": 2
+          },
+          {
+            "name": "version",
+            "type": "uint16_t",
+            "offset": 6,
+            "size": 2
+          }
+        ]
+      },
+      {
+        "name": "gamma_value",
+        "type": "char",
+        "offset": 8,
+        "size": 4,
+        "array": "[4]"
+      },
+      {
+        "name": "gamma_table",
+        "type": "uint8_t",
+        "offset": 12,
+        "size": 256,
+        "array": "[256]"
+      }
+    ]
+  },
+  {
+    "struct": "LIGHT_PROGRAMS_T",
+    "header": "/home/werner/scratchpad/config.h.test/globals.h",
+    "size": 16,
+    "alignment": 4,
+    "endianness": "little",
+    "compiler": {
+      "cc": "arm-none-eabi-gcc",
+      "flags": [
+        "-mthumb",
+        "-mcpu=cortex-m0plus",
+        "-mlittle-endian",
+        "-std=c99",
+        "-Os",
+        "-funsigned-char",
+        "-funsigned-bitfields",
+        "-fshort-enums",
+        "-fpack-struct=4",
+        "-DNODEBUG",
+        "-DENABLE_SERVO_READER",
+        "-DENABLE_PREPROCESSOR_READER",
+        "-DENABLE_IBUS_READER",
+        "-DENABLE_SBUS_READER"
+      ]
+    },
+    "members": [
+      {
+        "name": "magic",
+        "type": "MAGIC_T",
+        "offset": 0,
+        "size": 8,
+        "members": [
+          {
+            "name": "magic_value",
+            "type": "uint32_t",
+            "offset": 0,
+            "size": 4
+          },
+          {
+            "name": "type",
+            "type": "ROM_SECTION_T",
+            "offset": 4,
+            "size": 2
+          },
+          {
+            "name": "version",
+            "type": "uint16_t",
+            "offset": 6,
+            "size": 2
+          }
+        ]
+      },
+      {
+        "name": "number_of_programs",
+        "type": "volatile uint32_t",
+        "offset": 8,
+        "size": 4
+      },
+      {
+        "name": "programs",
+        "type": "volatile uint32_t",
+        "offset": 12,
+        "size": 4,
+        "array": "[1]"
+      }
+    ]
+  },
+  {
+    "struct": "SERVO_ENDPOINTS_T",
+    "header": "/home/werner/scratchpad/config.h.test/globals.h",
+    "size": 6,
+    "alignment": 2,
+    "endianness": "little",
+    "compiler": {
+      "cc": "arm-none-eabi-gcc",
+      "flags": [
+        "-mthumb",
+        "-mcpu=cortex-m0plus",
+        "-mlittle-endian",
+        "-std=c99",
+        "-Os",
+        "-funsigned-char",
+        "-funsigned-bitfields",
+        "-fshort-enums",
+        "-fpack-struct=4",
+        "-DNODEBUG",
+        "-DENABLE_SERVO_READER",
+        "-DENABLE_PREPROCESSOR_READER",
+        "-DENABLE_IBUS_READER",
+        "-DENABLE_SBUS_READER"
+      ]
+    },
+    "members": [
+      {
+        "name": "left",
+        "type": "uint16_t",
+        "offset": 0,
+        "size": 2
+      },
+      {
+        "name": "centre",
+        "type": "uint16_t",
+        "offset": 2,
+        "size": 2
+      },
+      {
+        "name": "right",
+        "type": "uint16_t",
+        "offset": 4,
+        "size": 2
+      }
+    ]
+  },
+  {
+    "struct": "CHANNEL_T",
+    "header": "/home/werner/scratchpad/config.h.test/globals.h",
+    "size": 16,
+    "alignment": 4,
+    "endianness": "little",
+    "compiler": {
+      "cc": "arm-none-eabi-gcc",
+      "flags": [
+        "-mthumb",
+        "-mcpu=cortex-m0plus",
+        "-mlittle-endian",
+        "-std=c99",
+        "-Os",
+        "-funsigned-char",
+        "-funsigned-bitfields",
+        "-fshort-enums",
+        "-fpack-struct=4",
+        "-DNODEBUG",
+        "-DENABLE_SERVO_READER",
+        "-DENABLE_PREPROCESSOR_READER",
+        "-DENABLE_IBUS_READER",
+        "-DENABLE_SBUS_READER"
+      ]
+    },
+    "members": [
+      {
+        "name": "raw_data",
+        "type": "uint32_t",
+        "offset": 0,
+        "size": 4
+      },
+      {
+        "name": "endpoint",
+        "type": "SERVO_ENDPOINTS_T",
+        "offset": 4,
+        "size": 6,
+        "members": [
+          {
+            "name": "left",
+            "type": "uint16_t",
+            "offset": 4,
+            "size": 2
+          },
+          {
+            "name": "centre",
+            "type": "uint16_t",
+            "offset": 6,
+            "size": 2
+          },
+          {
+            "name": "right",
+            "type": "uint16_t",
+            "offset": 8,
+            "size": 2
+          }
+        ]
+      },
+      {
+        "name": "normalized",
+        "type": "int16_t",
+        "offset": 10,
+        "size": 2
+      },
+      {
+        "name": "absolute",
+        "type": "uint16_t",
+        "offset": 12,
+        "size": 2
+      },
+      {
+        "name": "reversed",
+        "type": "bool",
+        "offset": 14,
+        "size": 1
+      },
+      {
+        "name": "auto_endpoint",
+        "type": "bool",
+        "offset": 15,
+        "size": 1
+      }
+    ]
+  },
+  {
+    "enum": "GEAR_T",
+    "header": "/home/werner/scratchpad/config.h.test/globals.h",
+    "size": 1,
+    "alignment": 1,
+    "signed": false,
+    "endianness": "little",
+    "compiler": {
+      "cc": "arm-none-eabi-gcc",
+      "flags": [
+        "-mthumb",
+        "-mcpu=cortex-m0plus",
+        "-mlittle-endian",
+        "-std=c99",
+        "-Os",
+        "-funsigned-char",
+        "-funsigned-bitfields",
+        "-fshort-enums",
+        "-fpack-struct=4",
+        "-DNODEBUG",
+        "-DENABLE_SERVO_READER",
+        "-DENABLE_PREPROCESSOR_READER",
+        "-DENABLE_IBUS_READER",
+        "-DENABLE_SBUS_READER"
+      ]
+    },
+    "values": [
+      {
+        "name": "GEAR_1",
+        "value": 1
+      },
+      {
+        "name": "GEAR_2",
+        "value": 2
+      },
+      {
+        "name": "GEAR_3",
+        "value": 3
+      }
+    ]
+  },
+  {
+    "enum": "SERVO_OUTPUT_T",
+    "header": "/home/werner/scratchpad/config.h.test/globals.h",
+    "size": 1,
+    "alignment": 1,
+    "signed": false,
+    "endianness": "little",
+    "compiler": {
+      "cc": "arm-none-eabi-gcc",
+      "flags": [
+        "-mthumb",
+        "-mcpu=cortex-m0plus",
+        "-mlittle-endian",
+        "-std=c99",
+        "-Os",
+        "-funsigned-char",
+        "-funsigned-bitfields",
+        "-fshort-enums",
+        "-fpack-struct=4",
+        "-DNODEBUG",
+        "-DENABLE_SERVO_READER",
+        "-DENABLE_PREPROCESSOR_READER",
+        "-DENABLE_IBUS_READER",
+        "-DENABLE_SBUS_READER"
+      ]
+    },
+    "values": [
+      {
+        "name": "SERVO_OUTPUT_SETUP_OFF",
+        "value": 0
+      },
+      {
+        "name": "SERVO_OUTPUT_SETUP_CENTRE",
+        "value": 1
+      },
+      {
+        "name": "SERVO_OUTPUT_SETUP_LEFT",
+        "value": 2
+      },
+      {
+        "name": "SERVO_OUTPUT_SETUP_RIGHT",
+        "value": 4
+      }
+    ]
+  },
+  {
+    "enum": "REVERSING_SETUP_T",
+    "header": "/home/werner/scratchpad/config.h.test/globals.h",
+    "size": 1,
+    "alignment": 1,
+    "signed": false,
+    "endianness": "little",
+    "compiler": {
+      "cc": "arm-none-eabi-gcc",
+      "flags": [
+        "-mthumb",
+        "-mcpu=cortex-m0plus",
+        "-mlittle-endian",
+        "-std=c99",
+        "-Os",
+        "-funsigned-char",
+        "-funsigned-bitfields",
+        "-fshort-enums",
+        "-fpack-struct=4",
+        "-DNODEBUG",
+        "-DENABLE_SERVO_READER",
+        "-DENABLE_PREPROCESSOR_READER",
+        "-DENABLE_IBUS_READER",
+        "-DENABLE_SBUS_READER"
+      ]
+    },
+    "values": [
+      {
+        "name": "REVERSING_SETUP_OFF",
+        "value": 0
+      },
+      {
+        "name": "REVERSING_SETUP_STEERING",
+        "value": 1
+      },
+      {
+        "name": "REVERSING_SETUP_THROTTLE",
+        "value": 2
+      }
+    ]
+  },
+  {
+    "enum": "AUX_TYPE_T",
+    "header": "/home/werner/scratchpad/config.h.test/globals.h",
+    "size": 1,
+    "alignment": 1,
+    "signed": false,
+    "endianness": "little",
+    "compiler": {
+      "cc": "arm-none-eabi-gcc",
+      "flags": [
+        "-mthumb",
+        "-mcpu=cortex-m0plus",
+        "-mlittle-endian",
+        "-std=c99",
+        "-Os",
+        "-funsigned-char",
+        "-funsigned-bitfields",
+        "-fshort-enums",
+        "-fpack-struct=4",
+        "-DNODEBUG",
+        "-DENABLE_SERVO_READER",
+        "-DENABLE_PREPROCESSOR_READER",
+        "-DENABLE_IBUS_READER",
+        "-DENABLE_SBUS_READER"
+      ]
+    },
+    "values": [
+      {
+        "name": "TWO_POSITION",
+        "value": 0
+      },
+      {
+        "name": "TWO_POSITION_UP_DOWN",
+        "value": 1
+      },
+      {
+        "name": "MOMENTARY",
+        "value": 2
+      },
+      {
+        "name": "THREE_POSITION",
+        "value": 3
+      },
+      {
+        "name": "ANALOG",
+        "value": 4
+      }
+    ]
+  },
+  {
+    "enum": "AUX_FUNCTION_T",
+    "header": "/home/werner/scratchpad/config.h.test/globals.h",
+    "size": 1,
+    "alignment": 1,
+    "signed": false,
+    "endianness": "little",
+    "compiler": {
+      "cc": "arm-none-eabi-gcc",
+      "flags": [
+        "-mthumb",
+        "-mcpu=cortex-m0plus",
+        "-mlittle-endian",
+        "-std=c99",
+        "-Os",
+        "-funsigned-char",
+        "-funsigned-bitfields",
+        "-fshort-enums",
+        "-fpack-struct=4",
+        "-DNODEBUG",
+        "-DENABLE_SERVO_READER",
+        "-DENABLE_PREPROCESSOR_READER",
+        "-DENABLE_IBUS_READER",
+        "-DENABLE_SBUS_READER"
+      ]
+    },
+    "values": [
+      {
+        "name": "NOT_USED",
+        "value": 0
+      },
+      {
+        "name": "MULTI_FUNCTION",
+        "value": 1
+      },
+      {
+        "name": "GEARBOX",
+        "value": 2
+      },
+      {
+        "name": "SERVO",
+        "value": 4
+      },
+      {
+        "name": "INDICATORS",
+        "value": 5
+      },
+      {
+        "name": "HAZARD",
+        "value": 6
+      },
+      {
+        "name": "LIGHT_SWITCH",
+        "value": 7
+      },
+      {
+        "name": "DISABLE_OUTPUTS",
+        "value": 8
+      }
+    ]
+  },
+  {
+    "struct": "GLOBAL_FLAGS_T",
+    "header": "/home/werner/scratchpad/config.h.test/globals.h",
+    "size": 4,
+    "alignment": 4,
+    "endianness": "little",
+    "compiler": {
+      "cc": "arm-none-eabi-gcc",
+      "flags": [
+        "-mthumb",
+        "-mcpu=cortex-m0plus",
+        "-mlittle-endian",
+        "-std=c99",
+        "-Os",
+        "-funsigned-char",
+        "-funsigned-bitfields",
+        "-fshort-enums",
+        "-fpack-struct=4",
+        "-DNODEBUG",
+        "-DENABLE_SERVO_READER",
+        "-DENABLE_PREPROCESSOR_READER",
+        "-DENABLE_IBUS_READER",
+        "-DENABLE_SBUS_READER"
+      ]
+    },
+    "members": [
+      {
+        "name": "servo_output_setup",
+        "type": "unsigned int",
+        "bits": 3,
+        "relative_bit": 0,
+        "absolute_bit": 0,
+        "offset": 0,
+        "bit": 0
+      },
+      {
+        "name": "systick",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 3,
+        "absolute_bit": 3,
+        "offset": 0,
+        "bit": 3
+      },
+      {
+        "name": "new_channel_data",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 4,
+        "absolute_bit": 4,
+        "offset": 0,
+        "bit": 4
+      },
+      {
+        "name": "initializing",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 5,
+        "absolute_bit": 5,
+        "offset": 0,
+        "bit": 5
+      },
+      {
+        "name": "no_signal",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 6,
+        "absolute_bit": 6,
+        "offset": 0,
+        "bit": 6
+      },
+      {
+        "name": "blink_flag",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 7,
+        "absolute_bit": 7,
+        "offset": 0,
+        "bit": 7
+      },
+      {
+        "name": "blink_hazard",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 8,
+        "absolute_bit": 8,
+        "offset": 1,
+        "bit": 0
+      },
+      {
+        "name": "blink_indicator_left",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 9,
+        "absolute_bit": 9,
+        "offset": 1,
+        "bit": 1
+      },
+      {
+        "name": "blink_indicator_right",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 10,
+        "absolute_bit": 10,
+        "offset": 1,
+        "bit": 2
+      },
+      {
+        "name": "forward",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 11,
+        "absolute_bit": 11,
+        "offset": 1,
+        "bit": 3
+      },
+      {
+        "name": "braking",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 12,
+        "absolute_bit": 12,
+        "offset": 1,
+        "bit": 4
+      },
+      {
+        "name": "reversing",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 13,
+        "absolute_bit": 13,
+        "offset": 1,
+        "bit": 5
+      },
+      {
+        "name": "reserved0",
+        "type": "unsigned int",
+        "bits": 2,
+        "relative_bit": 14,
+        "absolute_bit": 14,
+        "offset": 1,
+        "bit": 6
+      },
+      {
+        "name": "shelf_queen_mode",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 16,
+        "absolute_bit": 16,
+        "offset": 2,
+        "bit": 0
+      },
+      {
+        "name": "outputs_disabled",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 17,
+        "absolute_bit": 17,
+        "offset": 2,
+        "bit": 1
+      },
+      {
+        "name": "switched_outputs",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 18,
+        "absolute_bit": 18,
+        "offset": 2,
+        "bit": 2
+      },
+      {
+        "name": "gear_changed",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 19,
+        "absolute_bit": 19,
+        "offset": 2,
+        "bit": 3
+      },
+      {
+        "name": "gear",
+        "type": "unsigned int",
+        "bits": 2,
+        "relative_bit": 20,
+        "absolute_bit": 20,
+        "offset": 2,
+        "bit": 4
+      },
+      {
+        "name": "gear_change_requested",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 22,
+        "absolute_bit": 22,
+        "offset": 2,
+        "bit": 6
+      },
+      {
+        "name": "reserved1",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 23,
+        "absolute_bit": 23,
+        "offset": 2,
+        "bit": 7
+      },
+      {
+        "name": "reversing_setup",
+        "type": "unsigned int",
+        "bits": 2,
+        "relative_bit": 24,
+        "absolute_bit": 24,
+        "offset": 3,
+        "bit": 0
+      }
+    ]
+  },
+  {
+    "enum": "MASTER_MODE_T",
+    "header": "/home/werner/scratchpad/config.h.test/globals.h",
+    "size": 1,
+    "alignment": 1,
+    "signed": false,
+    "endianness": "little",
+    "compiler": {
+      "cc": "arm-none-eabi-gcc",
+      "flags": [
+        "-mthumb",
+        "-mcpu=cortex-m0plus",
+        "-mlittle-endian",
+        "-std=c99",
+        "-Os",
+        "-funsigned-char",
+        "-funsigned-bitfields",
+        "-fshort-enums",
+        "-fpack-struct=4",
+        "-DNODEBUG",
+        "-DENABLE_SERVO_READER",
+        "-DENABLE_PREPROCESSOR_READER",
+        "-DENABLE_IBUS_READER",
+        "-DENABLE_SBUS_READER"
+      ]
+    },
+    "values": [
+      {
+        "name": "MASTER_WITH_SERVO_READER",
+        "value": 0
+      },
+      {
+        "name": "MASTER_WITH_UART_READER",
+        "value": 1
+      },
+      {
+        "name": "DISABLED",
+        "value": 2
+      },
+      {
+        "name": "SLAVE",
+        "value": 3
+      },
+      {
+        "name": "STAND_ALONE",
+        "value": 4
+      },
+      {
+        "name": "MASTER_WITH_IBUS_READER",
+        "value": 5
+      },
+      {
+        "name": "MASTER_WITH_SBUS_READER",
+        "value": 6
+      }
+    ]
+  },
+  {
+    "enum": "ESC_MODE_T",
+    "header": "/home/werner/scratchpad/config.h.test/globals.h",
+    "size": 1,
+    "alignment": 1,
+    "signed": false,
+    "endianness": "little",
+    "compiler": {
+      "cc": "arm-none-eabi-gcc",
+      "flags": [
+        "-mthumb",
+        "-mcpu=cortex-m0plus",
+        "-mlittle-endian",
+        "-std=c99",
+        "-Os",
+        "-funsigned-char",
+        "-funsigned-bitfields",
+        "-fshort-enums",
+        "-fpack-struct=4",
+        "-DNODEBUG",
+        "-DENABLE_SERVO_READER",
+        "-DENABLE_PREPROCESSOR_READER",
+        "-DENABLE_IBUS_READER",
+        "-DENABLE_SBUS_READER"
+      ]
+    },
+    "values": [
+      {
+        "name": "ESC_FORWARD_BRAKE_REVERSE_TIMEOUT",
+        "value": 0
+      },
+      {
+        "name": "ESC_FORWARD_BRAKE_REVERSE",
+        "value": 1
+      },
+      {
+        "name": "ESC_FORWARD_REVERSE",
+        "value": 2
+      },
+      {
+        "name": "ESC_FORWARD_BRAKE",
+        "value": 3
+      }
+    ]
+  },
+  {
+    "struct": "LIGHT_CONTROLLER_CONFIG_T",
+    "header": "/home/werner/scratchpad/config.h.test/globals.h",
+    "size": 112,
+    "alignment": 4,
+    "endianness": "little",
+    "compiler": {
+      "cc": "arm-none-eabi-gcc",
+      "flags": [
+        "-mthumb",
+        "-mcpu=cortex-m0plus",
+        "-mlittle-endian",
+        "-std=c99",
+        "-Os",
+        "-funsigned-char",
+        "-funsigned-bitfields",
+        "-fshort-enums",
+        "-fpack-struct=4",
+        "-DNODEBUG",
+        "-DENABLE_SERVO_READER",
+        "-DENABLE_PREPROCESSOR_READER",
+        "-DENABLE_IBUS_READER",
+        "-DENABLE_SBUS_READER"
+      ]
+    },
+    "members": [
+      {
+        "name": "magic",
+        "type": "MAGIC_T",
+        "offset": 0,
+        "size": 8,
+        "members": [
+          {
+            "name": "magic_value",
+            "type": "uint32_t",
+            "offset": 0,
+            "size": 4
+          },
+          {
+            "name": "type",
+            "type": "ROM_SECTION_T",
+            "offset": 4,
+            "size": 2
+          },
+          {
+            "name": "version",
+            "type": "uint16_t",
+            "offset": 6,
+            "size": 2
+          }
+        ]
+      },
+      {
+        "name": "firmware_version",
+        "type": "uint8_t",
+        "offset": 8,
+        "size": 1
+      },
+      {
+        "name": "mode",
+        "type": "MASTER_MODE_T",
+        "offset": 9,
+        "size": 1
+      },
+      {
+        "name": "esc_mode",
+        "type": "ESC_MODE_T",
+        "offset": 10,
+        "size": 1
+      },
+      {
+        "name": "flags",
+        "type": "anonymous struct",
+        "offset": 12,
+        "size": 4,
+        "members": [
+          {
+            "name": "slave_output",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 0,
+            "absolute_bit": 96,
+            "offset": 12,
+            "bit": 0
+          },
+          {
+            "name": "preprocessor_output",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 1,
+            "absolute_bit": 97,
+            "offset": 12,
+            "bit": 1
+          },
+          {
+            "name": "reserved1",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 2,
+            "absolute_bit": 98,
+            "offset": 12,
+            "bit": 2
+          },
+          {
+            "name": "steering_wheel_servo_output",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 3,
+            "absolute_bit": 99,
+            "offset": 12,
+            "bit": 3
+          },
+          {
+            "name": "gearbox_servo_output",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 4,
+            "absolute_bit": 100,
+            "offset": 12,
+            "bit": 4
+          },
+          {
+            "name": "reserved0",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 5,
+            "absolute_bit": 101,
+            "offset": 12,
+            "bit": 5
+          },
+          {
+            "name": "ch3_is_local_switch",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 6,
+            "absolute_bit": 102,
+            "offset": 12,
+            "bit": 6
+          },
+          {
+            "name": "ch3_is_momentary",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 7,
+            "absolute_bit": 103,
+            "offset": 12,
+            "bit": 7
+          },
+          {
+            "name": "auto_brake_lights_forward_enabled",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 8,
+            "absolute_bit": 104,
+            "offset": 13,
+            "bit": 0
+          },
+          {
+            "name": "auto_brake_lights_reverse_enabled",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 9,
+            "absolute_bit": 105,
+            "offset": 13,
+            "bit": 1
+          },
+          {
+            "name": "ch3_is_two_button",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 10,
+            "absolute_bit": 106,
+            "offset": 13,
+            "bit": 2
+          },
+          {
+            "name": "reverse_st",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 11,
+            "absolute_bit": 107,
+            "offset": 13,
+            "bit": 3
+          },
+          {
+            "name": "reverse_th",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 12,
+            "absolute_bit": 108,
+            "offset": 13,
+            "bit": 4
+          },
+          {
+            "name": "reverse_aux",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 13,
+            "absolute_bit": 109,
+            "offset": 13,
+            "bit": 5
+          },
+          {
+            "name": "reverse_aux2",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 14,
+            "absolute_bit": 110,
+            "offset": 13,
+            "bit": 6
+          },
+          {
+            "name": "reverse_aux3",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 15,
+            "absolute_bit": 111,
+            "offset": 13,
+            "bit": 7
+          }
+        ]
+      },
+      {
+        "name": "auto_brake_counter_value_forward_min",
+        "type": "uint16_t",
+        "offset": 16,
+        "size": 2
+      },
+      {
+        "name": "auto_brake_counter_value_forward_max",
+        "type": "uint16_t",
+        "offset": 18,
+        "size": 2
+      },
+      {
+        "name": "auto_brake_counter_value_reverse_min",
+        "type": "uint16_t",
+        "offset": 20,
+        "size": 2
+      },
+      {
+        "name": "auto_brake_counter_value_reverse_max",
+        "type": "uint16_t",
+        "offset": 22,
+        "size": 2
+      },
+      {
+        "name": "auto_reverse_counter_value_min",
+        "type": "uint16_t",
+        "offset": 24,
+        "size": 2
+      },
+      {
+        "name": "auto_reverse_counter_value_max",
+        "type": "uint16_t",
+        "offset": 26,
+        "size": 2
+      },
+      {
+        "name": "brake_disarm_counter_value",
+        "type": "uint16_t",
+        "offset": 28,
+        "size": 2
+      },
+      {
+        "name": "blink_counter_value",
+        "type": "uint16_t",
+        "offset": 30,
+        "size": 2
+      },
+      {
+        "name": "indicator_idle_time_value",
+        "type": "uint16_t",
+        "offset": 32,
+        "size": 2
+      },
+      {
+        "name": "indicator_off_timeout_value",
+        "type": "uint16_t",
+        "offset": 34,
+        "size": 2
+      },
+      {
+        "name": "centre_threshold_low",
+        "type": "uint16_t",
+        "offset": 36,
+        "size": 2
+      },
+      {
+        "name": "centre_threshold_high",
+        "type": "uint16_t",
+        "offset": 38,
+        "size": 2
+      },
+      {
+        "name": "blink_threshold",
+        "type": "uint16_t",
+        "offset": 40,
+        "size": 2
+      },
+      {
+        "name": "light_switch_positions",
+        "type": "uint16_t",
+        "offset": 42,
+        "size": 2
+      },
+      {
+        "name": "initial_light_switch_position",
+        "type": "uint16_t",
+        "offset": 44,
+        "size": 2
+      },
+      {
+        "name": "initial_endpoint_delta",
+        "type": "uint16_t",
+        "offset": 46,
+        "size": 2
+      },
+      {
+        "name": "ch3_multi_click_timeout",
+        "type": "uint16_t",
+        "offset": 48,
+        "size": 2
+      },
+      {
+        "name": "reserved2",
+        "type": "uint16_t",
+        "offset": 50,
+        "size": 2
+      },
+      {
+        "name": "baudrate",
+        "type": "uint32_t",
+        "offset": 52,
+        "size": 4
+      },
+      {
+        "name": "no_signal_timeout",
+        "type": "uint16_t",
+        "offset": 56,
+        "size": 2
+      },
+      {
+        "name": "number_of_gears",
+        "type": "uint16_t",
+        "offset": 58,
+        "size": 2
+      },
+      {
+        "name": "gearbox_servo_active_time",
+        "type": "uint16_t",
+        "offset": 60,
+        "size": 2
+      },
+      {
+        "name": "gearbox_servo_idle_time",
+        "type": "uint16_t",
+        "offset": 62,
+        "size": 2
+      },
+      {
+        "name": "servo_pulse_min",
+        "type": "uint16_t",
+        "offset": 64,
+        "size": 2
+      },
+      {
+        "name": "servo_pulse_max",
+        "type": "uint16_t",
+        "offset": 66,
+        "size": 2
+      },
+      {
+        "name": "startup_time",
+        "type": "uint16_t",
+        "offset": 68,
+        "size": 2
+      },
+      {
+        "name": "flags2",
+        "type": "anonymous struct",
+        "offset": 72,
+        "size": 4,
+        "members": [
+          {
+            "name": "multi_aux",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 0,
+            "absolute_bit": 576,
+            "offset": 72,
+            "bit": 0
+          },
+          {
+            "name": "shelf_queen_mode",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 1,
+            "absolute_bit": 577,
+            "offset": 72,
+            "bit": 1
+          },
+          {
+            "name": "us_style_combined_lights",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 2,
+            "absolute_bit": 578,
+            "offset": 72,
+            "bit": 2
+          },
+          {
+            "name": "gearbox_light_program_control",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 3,
+            "absolute_bit": 579,
+            "offset": 72,
+            "bit": 3
+          },
+          {
+            "name": "light_program_servo_output",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 4,
+            "absolute_bit": 580,
+            "offset": 72,
+            "bit": 4
+          },
+          {
+            "name": "indicators_while_driving",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 5,
+            "absolute_bit": 581,
+            "offset": 72,
+            "bit": 5
+          },
+          {
+            "name": "uart_rx_on_st",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 6,
+            "absolute_bit": 582,
+            "offset": 72,
+            "bit": 6
+          },
+          {
+            "name": "uart_tx_on_th",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 7,
+            "absolute_bit": 583,
+            "offset": 72,
+            "bit": 7
+          },
+          {
+            "name": "uart_tx_on_out",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 8,
+            "absolute_bit": 584,
+            "offset": 73,
+            "bit": 0
+          },
+          {
+            "name": "servo_on_th",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 9,
+            "absolute_bit": 585,
+            "offset": 73,
+            "bit": 1
+          },
+          {
+            "name": "servo_on_out",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 10,
+            "absolute_bit": 586,
+            "offset": 73,
+            "bit": 2
+          },
+          {
+            "name": "uart_diagnostics_enabled",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 11,
+            "absolute_bit": 587,
+            "offset": 73,
+            "bit": 3
+          },
+          {
+            "name": "servo_output_enabled",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 12,
+            "absolute_bit": 588,
+            "offset": 73,
+            "bit": 4
+          },
+          {
+            "name": "require_extra_click",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 13,
+            "absolute_bit": 589,
+            "offset": 73,
+            "bit": 5
+          },
+          {
+            "name": "prefer_all_lights_off",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 14,
+            "absolute_bit": 590,
+            "offset": 73,
+            "bit": 6
+          },
+          {
+            "name": "invert_out15s",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 15,
+            "absolute_bit": 591,
+            "offset": 73,
+            "bit": 7
+          }
+        ]
+      },
+      {
+        "name": "blink_counter_value_dark",
+        "type": "uint16_t",
+        "offset": 76,
+        "size": 2
+      },
+      {
+        "name": "aux_type",
+        "type": "AUX_TYPE_T",
+        "offset": 78,
+        "size": 1
+      },
+      {
+        "name": "aux_function",
+        "type": "AUX_FUNCTION_T",
+        "offset": 79,
+        "size": 1
+      },
+      {
+        "name": "aux2_type",
+        "type": "AUX_TYPE_T",
+        "offset": 80,
+        "size": 1
+      },
+      {
+        "name": "aux2_function",
+        "type": "AUX_FUNCTION_T",
+        "offset": 81,
+        "size": 1
+      },
+      {
+        "name": "aux3_type",
+        "type": "AUX_TYPE_T",
+        "offset": 82,
+        "size": 1
+      },
+      {
+        "name": "aux3_function",
+        "type": "AUX_FUNCTION_T",
+        "offset": 83,
+        "size": 1
+      },
+      {
+        "name": "light_switch_centers",
+        "type": "int8_t",
+        "offset": 84,
+        "size": 9,
+        "array": "[9]"
+      },
+      {
+        "name": "light_switch_hysteresis",
+        "type": "int8_t",
+        "offset": 93,
+        "size": 1
+      },
+      {
+        "name": "aux_centre_threshold_low",
+        "type": "int8_t",
+        "offset": 94,
+        "size": 1
+      },
+      {
+        "name": "aux_centre_threshold_high",
+        "type": "int8_t",
+        "offset": 95,
+        "size": 1
+      },
+      {
+        "name": "aux_left_centre_threshold_low",
+        "type": "int8_t",
+        "offset": 96,
+        "size": 1
+      },
+      {
+        "name": "aux_left_centre_threshold_high",
+        "type": "int8_t",
+        "offset": 97,
+        "size": 1
+      },
+      {
+        "name": "aux_centre_right_threshold_low",
+        "type": "int8_t",
+        "offset": 98,
+        "size": 1
+      },
+      {
+        "name": "aux_centre_right_threshold_high",
+        "type": "int8_t",
+        "offset": 99,
+        "size": 1
+      },
+      {
+        "name": "diagnostics_brightness",
+        "type": "LED_T",
+        "offset": 100,
+        "size": 1
+      },
+      {
+        "name": "diagnostics_mask",
+        "type": "uint8_t",
+        "offset": 101,
+        "size": 1
+      },
+      {
+        "name": "aux_channel_offset",
+        "type": "uint8_t",
+        "offset": 102,
+        "size": 1
+      },
+      {
+        "name": "servo_out_pulse_left",
+        "type": "uint16_t",
+        "offset": 104,
+        "size": 2
+      },
+      {
+        "name": "servo_out_pulse_centre",
+        "type": "uint16_t",
+        "offset": 106,
+        "size": 2
+      },
+      {
+        "name": "servo_out_pulse_right",
+        "type": "uint16_t",
+        "offset": 108,
+        "size": 2
+      }
+    ]
+  },
+  {
+    "struct": "LIGHT_FEATURE_T",
+    "header": "/home/werner/scratchpad/config.h.test/globals.h",
+    "size": 4,
+    "alignment": 4,
+    "endianness": "little",
+    "compiler": {
+      "cc": "arm-none-eabi-gcc",
+      "flags": [
+        "-mthumb",
+        "-mcpu=cortex-m0plus",
+        "-mlittle-endian",
+        "-std=c99",
+        "-Os",
+        "-funsigned-char",
+        "-funsigned-bitfields",
+        "-fshort-enums",
+        "-fpack-struct=4",
+        "-DNODEBUG",
+        "-DENABLE_SERVO_READER",
+        "-DENABLE_PREPROCESSOR_READER",
+        "-DENABLE_IBUS_READER",
+        "-DENABLE_SBUS_READER"
+      ]
+    },
+    "members": [
+      {
+        "name": "max_change_per_systick",
+        "type": "uint8_t",
+        "offset": 0,
+        "size": 1
+      },
+      {
+        "name": "reduction_percent",
+        "type": "uint8_t",
+        "offset": 1,
+        "size": 1
+      },
+      {
+        "name": "light_switch_position_0",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 16,
+        "absolute_bit": 16,
+        "offset": 2,
+        "bit": 0
+      },
+      {
+        "name": "light_switch_position_1",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 17,
+        "absolute_bit": 17,
+        "offset": 2,
+        "bit": 1
+      },
+      {
+        "name": "light_switch_position_2",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 18,
+        "absolute_bit": 18,
+        "offset": 2,
+        "bit": 2
+      },
+      {
+        "name": "light_switch_position_3",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 19,
+        "absolute_bit": 19,
+        "offset": 2,
+        "bit": 3
+      },
+      {
+        "name": "light_switch_position_4",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 20,
+        "absolute_bit": 20,
+        "offset": 2,
+        "bit": 4
+      },
+      {
+        "name": "light_switch_position_5",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 21,
+        "absolute_bit": 21,
+        "offset": 2,
+        "bit": 5
+      },
+      {
+        "name": "light_switch_position_6",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 22,
+        "absolute_bit": 22,
+        "offset": 2,
+        "bit": 6
+      },
+      {
+        "name": "light_switch_position_7",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 23,
+        "absolute_bit": 23,
+        "offset": 2,
+        "bit": 7
+      },
+      {
+        "name": "light_switch_position_8",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 24,
+        "absolute_bit": 24,
+        "offset": 3,
+        "bit": 0
+      },
+      {
+        "name": "tail_light",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 25,
+        "absolute_bit": 25,
+        "offset": 3,
+        "bit": 1
+      },
+      {
+        "name": "brake_light",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 26,
+        "absolute_bit": 26,
+        "offset": 3,
+        "bit": 2
+      },
+      {
+        "name": "reversing_light",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 27,
+        "absolute_bit": 27,
+        "offset": 3,
+        "bit": 3
+      },
+      {
+        "name": "indicator_left",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 28,
+        "absolute_bit": 28,
+        "offset": 3,
+        "bit": 4
+      },
+      {
+        "name": "indicator_right",
+        "type": "unsigned int",
+        "bits": 1,
+        "relative_bit": 29,
+        "absolute_bit": 29,
+        "offset": 3,
+        "bit": 5
+      }
+    ]
+  },
+  {
+    "struct": "CAR_LIGHT_T",
+    "header": "/home/werner/scratchpad/config.h.test/globals.h",
+    "size": 20,
+    "alignment": 4,
+    "endianness": "little",
+    "compiler": {
+      "cc": "arm-none-eabi-gcc",
+      "flags": [
+        "-mthumb",
+        "-mcpu=cortex-m0plus",
+        "-mlittle-endian",
+        "-std=c99",
+        "-Os",
+        "-funsigned-char",
+        "-funsigned-bitfields",
+        "-fshort-enums",
+        "-fpack-struct=4",
+        "-DNODEBUG",
+        "-DENABLE_SERVO_READER",
+        "-DENABLE_PREPROCESSOR_READER",
+        "-DENABLE_IBUS_READER",
+        "-DENABLE_SBUS_READER"
+      ]
+    },
+    "members": [
+      {
+        "name": "features",
+        "type": "LIGHT_FEATURE_T",
+        "offset": 0,
+        "size": 4,
+        "members": [
+          {
+            "name": "max_change_per_systick",
+            "type": "uint8_t",
+            "offset": 0,
+            "size": 1
+          },
+          {
+            "name": "reduction_percent",
+            "type": "uint8_t",
+            "offset": 1,
+            "size": 1
+          },
+          {
+            "name": "light_switch_position_0",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 16,
+            "absolute_bit": 16,
+            "offset": 2,
+            "bit": 0
+          },
+          {
+            "name": "light_switch_position_1",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 17,
+            "absolute_bit": 17,
+            "offset": 2,
+            "bit": 1
+          },
+          {
+            "name": "light_switch_position_2",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 18,
+            "absolute_bit": 18,
+            "offset": 2,
+            "bit": 2
+          },
+          {
+            "name": "light_switch_position_3",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 19,
+            "absolute_bit": 19,
+            "offset": 2,
+            "bit": 3
+          },
+          {
+            "name": "light_switch_position_4",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 20,
+            "absolute_bit": 20,
+            "offset": 2,
+            "bit": 4
+          },
+          {
+            "name": "light_switch_position_5",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 21,
+            "absolute_bit": 21,
+            "offset": 2,
+            "bit": 5
+          },
+          {
+            "name": "light_switch_position_6",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 22,
+            "absolute_bit": 22,
+            "offset": 2,
+            "bit": 6
+          },
+          {
+            "name": "light_switch_position_7",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 23,
+            "absolute_bit": 23,
+            "offset": 2,
+            "bit": 7
+          },
+          {
+            "name": "light_switch_position_8",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 24,
+            "absolute_bit": 24,
+            "offset": 3,
+            "bit": 0
+          },
+          {
+            "name": "tail_light",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 25,
+            "absolute_bit": 25,
+            "offset": 3,
+            "bit": 1
+          },
+          {
+            "name": "brake_light",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 26,
+            "absolute_bit": 26,
+            "offset": 3,
+            "bit": 2
+          },
+          {
+            "name": "reversing_light",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 27,
+            "absolute_bit": 27,
+            "offset": 3,
+            "bit": 3
+          },
+          {
+            "name": "indicator_left",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 28,
+            "absolute_bit": 28,
+            "offset": 3,
+            "bit": 4
+          },
+          {
+            "name": "indicator_right",
+            "type": "unsigned int",
+            "bits": 1,
+            "relative_bit": 29,
+            "absolute_bit": 29,
+            "offset": 3,
+            "bit": 5
+          }
+        ]
+      },
+      {
+        "name": "always_on",
+        "type": "LED_T",
+        "offset": 4,
+        "size": 1
+      },
+      {
+        "name": "light_switch_position",
+        "type": "LED_T",
+        "offset": 5,
+        "size": 9,
+        "array": "[LIGHT_SWITCH_POSITIONS]"
+      },
+      {
+        "name": "tail_light",
+        "type": "LED_T",
+        "offset": 14,
+        "size": 1
+      },
+      {
+        "name": "brake_light",
+        "type": "LED_T",
+        "offset": 15,
+        "size": 1
+      },
+      {
+        "name": "reversing_light",
+        "type": "LED_T",
+        "offset": 16,
+        "size": 1
+      },
+      {
+        "name": "indicator_left",
+        "type": "LED_T",
+        "offset": 17,
+        "size": 1
+      },
+      {
+        "name": "indicator_right",
+        "type": "LED_T",
+        "offset": 18,
+        "size": 1
+      },
+      {
+        "name": "diagnostics",
+        "type": "uint8_t",
+        "offset": 19,
+        "size": 1
+      }
+    ]
+  },
+  {
+    "struct": "CAR_LIGHT_ARRAY_T",
+    "header": "/home/werner/scratchpad/config.h.test/globals.h",
+    "size": 16,
+    "alignment": 4,
+    "endianness": "little",
+    "compiler": {
+      "cc": "arm-none-eabi-gcc",
+      "flags": [
+        "-mthumb",
+        "-mcpu=cortex-m0plus",
+        "-mlittle-endian",
+        "-std=c99",
+        "-Os",
+        "-funsigned-char",
+        "-funsigned-bitfields",
+        "-fshort-enums",
+        "-fpack-struct=4",
+        "-DNODEBUG",
+        "-DENABLE_SERVO_READER",
+        "-DENABLE_PREPROCESSOR_READER",
+        "-DENABLE_IBUS_READER",
+        "-DENABLE_SBUS_READER"
+      ]
+    },
+    "members": [
+      {
+        "name": "magic",
+        "type": "MAGIC_T",
+        "offset": 0,
+        "size": 8,
+        "members": [
+          {
+            "name": "magic_value",
+            "type": "uint32_t",
+            "offset": 0,
+            "size": 4
+          },
+          {
+            "name": "type",
+            "type": "ROM_SECTION_T",
+            "offset": 4,
+            "size": 2
+          },
+          {
+            "name": "version",
+            "type": "uint16_t",
+            "offset": 6,
+            "size": 2
+          }
+        ]
+      },
+      {
+        "name": "led_count",
+        "type": "uint8_t",
+        "offset": 8,
+        "size": 1
+      },
+      {
+        "name": "car_lights",
+        "type": "const CAR_LIGHT_T *",
+        "offset": 12,
+        "size": 4
+      }
+    ]
+  }
+]
