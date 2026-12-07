@@ -225,7 +225,7 @@ button.on {
 
 main[data-layout="landscape"] {
   --divider-width: 20px;
-  grid-template-columns: calc((100% - var(--divider-width)) * var(--led-share, 0.5))
+  grid-template-columns: calc((100% - var(--divider-width)) * var(--led-share))
     var(--divider-width) minmax(0, 1fr);
   gap: 0;
   max-width: none;

@@ -8,7 +8,7 @@ const controls = document.getElementById("control-cards");
 const landscapeAvailable = matchMedia("(min-width: 1024px)");
 
 let preferredLayout = matchMedia("(width > 1024px)").matches ? "landscape" : "portrait";
-let ledShare = 50;
+let ledShare;
 let grabOffset = 0;
 
 export function updateLayout() {
@@ -35,6 +35,7 @@ toggle.addEventListener("click", () => {
   updateLayout();
 });
 landscapeAvailable.addEventListener("change", updateLayout);
+setLedShare(Number(divider.getAttribute("aria-valuemax")));
 updateLayout();
 
 divider.addEventListener("pointerdown", (event) => {
