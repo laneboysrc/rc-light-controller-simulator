@@ -44,15 +44,15 @@ class Simulation:
         self.lock = threading.RLock()
         self.measured_speed = 0.0
         self._stop = False
-        self._build(firmware)
         self._firmware_config = _read_firmware_config(firmware)
+        self._build(firmware, self._firmware_config)
         self._firmware_revision = 0
         self.thread = threading.Thread(
             target=self._loop, name="sim", daemon=True)
 
-    def _build(self, firmware: bytes) -> None:
+    def _build(self, firmware: bytes, config: dict | None) -> None:
         mcu = MCU(firmware, self.ram_seed)
-        board = Board(mcu)
+        board = Board(mcu, config)
         self.firmware, self.mcu, self.board = firmware, mcu, board
 
     def start(self) -> None:
@@ -63,17 +63,18 @@ class Simulation:
 
     def reset(self) -> None:
         with self.lock:
-            self._restart(self.firmware, five_channel=self.board.five_channel)
+            self._restart(self.firmware, self._firmware_config)
 
     def load_firmware(self, firmware: bytes) -> None:
         with self.lock:
-            self._restart(firmware, **self.board.inputs())
-            self._firmware_config = _read_firmware_config(firmware)
+            config = _read_firmware_config(firmware)
+            self._restart(firmware, config, **self.board.inputs())
+            self._firmware_config = config
             self._firmware_revision += 1
 
-    def _restart(self, firmware: bytes, **inputs) -> None:
+    def _restart(self, firmware: bytes, config: dict | None, **inputs) -> None:
         console_seq = self.board.console_seq
-        self._build(firmware)
+        self._build(firmware, config)
         self.board.set_inputs(**inputs)
         # Keep the console cursor valid for existing event streams.
         self.board.console_seq = console_seq

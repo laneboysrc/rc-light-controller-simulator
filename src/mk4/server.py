@@ -98,9 +98,11 @@ def make_server(sim: Simulation, host: str, port: int) -> ThreadingHTTPServer:
             for k in ("steering", "throttle"):
                 if k in d:
                     upd[k] = self._clamp(d[k])
-            for k in ("ch3", "initializing", "five_channel", "no_signal"):
+            for k in ("ch3", "initializing", "no_signal"):
                 if k in d:
                     upd[k] = bool(d[k])
+            if d.get("protocol") in ("automatic", "3-channel", "5-channel", "ibus"):
+                upd["protocol"] = d["protocol"]
             if "aux" in d and len(d["aux"]) == 3:
                 upd["aux"] = [self._clamp(x) for x in d["aux"]]
             with sim.lock:

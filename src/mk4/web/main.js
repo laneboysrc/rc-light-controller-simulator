@@ -127,12 +127,11 @@ let sliderSendScheduled = false;
 const sendChannels = () => {
   sliderUpdatePending = false;
   const aux = auxChannels.map((channel) => channel.value);
-  const fiveChannel = usesExtendedAux();
   post("/api/input", {
     steering: el.steering.value,
     throttle: el.throttle.value,
-    ch3: !fiveChannel && aux[0] > 0,
-    five_channel: fiveChannel,
+    ch3: aux[0] > 0,
+    protocol: el.protocol.value,
     initializing: el.initializing.checked,
     no_signal: el.no_signal.checked,
     aux,
@@ -169,33 +168,23 @@ for (const channel of channels) {
   channel.onchange = sendChannels;
 }
 
-/** Both extended layouts use the simulator's existing five-channel frames. */
-const usesExtendedAux = () => ["5-channel", "ibus"].includes(el.protocol.value);
-
 /** Show the channels available in the selected layout. */
 const updateChannelVisibility = () => {
-  el.extendedAux.hidden = !usesExtendedAux();
-  el.ibusAux.hidden = el.protocol.value !== "ibus";
+  const protocol = el.protocol.value;
+  const config = latestSnapshot?.firmware_config;
+  const automaticMultiAux = protocol === "automatic"
+    && config?.mode === uartReaderMode && config.flags2?.multi_aux;
+  el.extendedAux.hidden = !(automaticMultiAux || protocol === "5-channel" || protocol === "ibus");
+  el.ibusAux.hidden = protocol !== "ibus";
 };
 
+el.protocol.value = "automatic";
 updateChannelVisibility();
+sendChannels();
 el.protocol.onchange = () => {
   updateChannelVisibility();
   sendChannels();
 };
-
-/** Select the protocol for newly loaded firmware when its configuration specifies one. */
-function applyFirmwareProtocol(config) {
-  const multiAux = config?.flags2?.multi_aux;
-  if (multiAux) {
-    el.protocol.value = "5-channel";
-  } else if (multiAux === 0 && config.mode === uartReaderMode) {
-    el.protocol.value = "3-channel";
-  } else {
-    return;
-  }
-  el.protocol.onchange();
-}
 
 el.initializing.onchange = el.no_signal.onchange = sendChannels;
 
@@ -219,6 +208,8 @@ el.reset.onclick = () => {
   for (const channel of [...channels, ...ibusChannels]) channel.reset();
   el.no_signal.checked = false;
   el.initializing.checked = true;
+  el.protocol.value = "automatic";
+  updateChannelVisibility();
   post("/api/control", { action: "reset" });
   scheduleInitializationEnd();
 };
@@ -273,7 +264,7 @@ eventSource.onmessage = (e) => {
   const firmwareLoaded = !latestSnapshot || s.firmware_revision !== latestSnapshot.firmware_revision;
   latestSnapshot = s;
   if (firmwareLoaded) {
-    applyFirmwareProtocol(s.firmware_config);
+    updateChannelVisibility();
   }
   renderReadouts(s);
 

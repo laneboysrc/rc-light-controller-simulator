@@ -11,6 +11,7 @@ PIN_SCK, PIN_XLAT, PIN_SIN, PIN_RX, PIN_TX, PIN_OUT_ISP, PIN_OUT15S = 2, 3, 23, 
 PIN_NAMES = {PIN_SCK: "SCLK", PIN_XLAT: "XLAT", PIN_SIN: "SIN", PIN_RX: "ST/Rx",
              PIN_TX: "TH/Tx", PIN_OUT_ISP: "OUT/ISP", PIN_OUT15S: "OUT15S"}
 SYNC = 0x87
+MASTER_WITH_UART_READER = 1
 
 
 class Tlc5940:
@@ -58,8 +59,9 @@ def encode_preprocessor(steering: int, throttle: int, ch3: bool, initializing: b
 
 
 class Board:
-    def __init__(self, mcu: MCU):
+    def __init__(self, mcu: MCU, firmware_config: dict | None = None):
         self.mcu = mcu
+        self.firmware_config = firmware_config or {}
         self.tlc = Tlc5940()
         mcu.spi0.on_frame = self._spi_frame
         mcu.spi0.on_ssel0 = self._xlat
@@ -70,7 +72,7 @@ class Board:
         mcu.gpio.listeners.append(lambda p, l, t: self.pin_events.append((t, p, l)))
         # Pre-Processor input state (what the host feeds into ST/Rx)
         self.steering, self.throttle, self.ch3 = 0, 0, False
-        self.initializing, self.five_channel, self.aux = True, False, [0, 0, 0]
+        self.initializing, self.protocol, self.aux = True, "automatic", [0, 0, 0]
         self.no_signal = False
         self.frame_period_ms = 20.0
         self._next_frame_cycle = 0
@@ -103,16 +105,23 @@ class Board:
 
     def inputs(self) -> dict:
         return {"steering": self.steering, "throttle": self.throttle, "ch3": self.ch3,
-                "initializing": self.initializing, "five_channel": self.five_channel,
+                "initializing": self.initializing, "protocol": self.protocol,
                 "aux": self.aux, "no_signal": self.no_signal}
 
     def pump(self) -> None:
         """Queue Pre-Processor frames at the configured cadence (sim time)."""
         if self.no_signal:
             return
+        protocol = self.protocol
+        if protocol == "automatic" and self.firmware_config.get("mode") == MASTER_WITH_UART_READER:
+            multi_aux = self.firmware_config.get("flags2", {}).get("multi_aux")
+            protocol = "5-channel" if multi_aux else "3-channel"
+        if protocol not in ("3-channel", "5-channel"):
+            return
+
+        aux = tuple(self.aux) if protocol == "5-channel" else None
         period = int(self.mcu.main_clock * self.frame_period_ms / 1000)
         while self.mcu.cycles >= self._next_frame_cycle:
-            aux = tuple(self.aux) if self.five_channel else None
             self.mcu.usart0.feed(encode_preprocessor(int(self.steering), int(self.throttle),
                                                      self.ch3, self.initializing, aux))
             self._next_frame_cycle = max(self._next_frame_cycle + period, self.mcu.cycles - period)
