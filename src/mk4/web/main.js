@@ -235,6 +235,7 @@ eventSource.onmessage = (e) => {
   latestSnapshot = s;
   renderReadouts(s);
 
+  el.servo.hidden = !s.firmware_config?.flags2?.servo_output_enabled;
   el.servo.update(s.servo_us);
 
   if (s.console) {
