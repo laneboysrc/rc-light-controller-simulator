@@ -260,7 +260,7 @@ eventSource.onmessage = (e) => {
   el.simSpeed.classList.toggle("in-range", s.measured_speed >= 0.9 && s.measured_speed <= 1.0);
   el.simSpeed.title = `${s.measured_speed}× real time`;
 
-  el.leds.update(s.led, s.dc, s.out15s);
+  el.leds.update([...s.led, Number(s.out15s)], [...s.dc, s.out15s ? "On" : "Off"]);
 
   const servoPercent = (s.servo_us - 1000) / 10;
   el.servo.style.left = Math.max(0, Math.min(100, servoPercent)) + "%";

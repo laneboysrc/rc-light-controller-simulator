@@ -189,7 +189,7 @@ panelTemplate.innerHTML = String.raw`
     min-height: 0;
     grid-template-columns: repeat(8, minmax(0, 1fr));
     /* Keep the rows available even when every LED is positioned off the grid. */
-    grid-template-rows: repeat(3, minmax(4rem, 1fr));
+    grid-template-rows: repeat(var(--led-rows, 1), minmax(4rem, 1fr));
     place-items: start center;
     gap: 10px;
     padding: 8px;
@@ -310,7 +310,7 @@ panelTemplate.innerHTML = String.raw`
 
   .leds.has-background {
     width: clamp(min(16rem, 100%), var(--led-panel-width, 100%), 100%);
-    grid-template-rows: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(var(--led-rows, 1), minmax(0, 1fr));
     /* Fade the image into the white panel without affecting the LEDs. */
     --led-background-fade: rgb(255 255 255 / var(--led-background-transparency, 0%));
     background-image: linear-gradient(var(--led-background-fade), var(--led-background-fade)),
@@ -420,7 +420,7 @@ panelTemplate.innerHTML = String.raw`
   }
 </style>
 <div class="led-toolbar">
-  <h2>TLC5940 outputs</h2>
+  <h2><slot name="heading">LED outputs</slot></h2>
   <button type="button" id="save-led-layout">Save layout</button>
   <button type="button" id="load-led-layout">Load layout</button>
   <button type="button" id="clear-led-layout">Clear layout</button>
@@ -535,26 +535,24 @@ function initializeLedPanel(root) {
     if (positionBox.dataset.value !== labelValue) positionBox.dataset.value = labelValue;
   };
 
-  const tlcLedCount = 16;
-  /** Build the default grid with one tile per TLC5940 channel plus the switched output. */
-  const leds = Array.from({ length: tlcLedCount + 1 }, (_, i) => {
+  const leds = [];
+
+  /** Add an output at the given index in the default grid. */
+  const addLed = (i) => {
     const led = document.createElement("rc-led");
-    led.textContent = i === tlcLedCount ? "OUT15S" : `OUT${i}`;
     led.tabIndex = 0;
     led.setAttribute("role", "button");
     led.setAttribute("aria-pressed", "false");
     led.setAttribute("aria-description", "Press Enter or Space to configure this LED, the arrow keys to move it, or Shift+F10 for style actions.");
     const positionBox = document.createElement("div");
     positionBox.className = "led-position";
-    positionBox.dataset.name = led.textContent;
     positionBox.style.setProperty("--column", i % 8 + 1);
     positionBox.style.setProperty("--row", Math.floor(i / 8) + 1);
     positionBox.append(led);
-    updateLed(led, 0, i === tlcLedCount ? "Off" : 0);
+    updateLed(led, 0, 0);
     el.leds.append(positionBox);
-    return led;
-  });
-  const switchedLed = leds[tlcLedCount];
+    leds.push(led);
+  };
 
   const ledLayoutStorageKey = "mk4.ledLayout";
   const ledPositions = new Map();
@@ -571,6 +569,7 @@ function initializeLedPanel(root) {
   let ledBackground = null;
   let ledLayoutRequest = 0;
   let ledLayoutRestore;
+  let hasRestoredLayout = false;
   let ledDrag;
   let ledDragged = false;
   let ledResizeDrag;
@@ -1185,24 +1184,25 @@ function initializeLedPanel(root) {
     typeof settings.hidden === "boolean"
   );
   /**
-   * Validate version 1 layout fields, including older files without a switched output.
+   * Validate version 1 layout fields for the LEDs that the panel can display.
    * The supplied position check controls whether an LED may use its default grid cell.
    * @param {unknown} layout Parsed layout data.
    * @param {function(unknown): boolean} validatePosition Check to apply to each saved position.
    * @returns {boolean} Whether the layout fields are valid. The background is validated separately.
    */
-  const isLedLayout = (layout, validatePosition) =>
-    layout?.version === 1 && Array.isArray(layout.leds) &&
-    (layout.leds.length === tlcLedCount || layout.leds.length === leds.length) &&
-    layout.leds.every(validatePosition) &&
-    (layout.backgroundTransparency === undefined || isTransparency(layout.backgroundTransparency)) &&
-    (layout.showLedLabels === undefined || typeof layout.showLedLabels === "boolean") &&
-    (layout.ledSettings === undefined || (Array.isArray(layout.ledSettings) &&
-      layout.ledSettings.length === layout.leds.length && layout.ledSettings.every(isLedSetting)));
+  const isLedLayout = (layout, validatePosition) => {
+    if (layout?.version !== 1 || !Array.isArray(layout.leds)) return false;
+    const count = Math.min(layout.leds.length, leds.length);
+    return layout.leds.slice(0, count).every(validatePosition) &&
+      (layout.backgroundTransparency === undefined || isTransparency(layout.backgroundTransparency)) &&
+      (layout.showLedLabels === undefined || typeof layout.showLedLabels === "boolean") &&
+      (layout.ledSettings === undefined || (Array.isArray(layout.ledSettings) &&
+        layout.ledSettings.length >= count && layout.ledSettings.slice(0, count).every(isLedSetting)));
+  };
 
   /** Apply a layout or reset to defaults, translating the legacy transparent off color into a percentage. */
   const applyLedLayout = (background, {
-    leds: positions = [], ledSettings: settings = [], backgroundTransparency = 0, showLedLabels = true,
+    leds: positions, ledSettings: settings = [], backgroundTransparency = 0, showLedLabels = true,
   } = {}) => {
     selectLed();
     ledDrag = undefined;
@@ -1210,8 +1210,10 @@ function initializeLedPanel(root) {
     el.ledBackgroundTransparency.value = backgroundTransparency;
     updateLedBackgroundTransparency();
     el.showLedLabels.checked = showLedLabels;
-    leds.forEach((led, i) => {
-      placeLed(led, positions[i]);
+    const count = Math.min(positions?.length ?? leds.length, leds.length);
+    for (let i = 0; i < count; i++) {
+      const led = leds[i];
+      placeLed(led, positions?.[i]);
       const setting = settings[i];
       const wasTransparent = setting?.offColor === "transparent";
       configureLed(led, {
@@ -1220,7 +1222,7 @@ function initializeLedPanel(root) {
         offColor: wasTransparent ? null : setting?.offColor ?? null,
         offTransparency: setting?.offTransparency ?? (wasTransparent ? 100 : 0),
       });
-    });
+    }
     updateShowLeds();
     el.ledBackground.value = "";
   };
@@ -1235,11 +1237,11 @@ function initializeLedPanel(root) {
     showLedLayoutError("");
     try {
       const layout = JSON.parse(await file.text());
+      const background = await decodeLedBackground(layout?.background);
+      if (request !== ledLayoutRequest) return;
       if (!isLedLayout(layout, isLedPosition)) {
         throw new Error("Invalid LED layout");
       }
-      const background = await decodeLedBackground(layout.background);
-      if (request !== ledLayoutRequest) return;
 
       applyLedLayout(background, layout);
       saveLedLayoutToStorage();
@@ -1289,11 +1291,13 @@ function initializeLedPanel(root) {
     }
   };
 
-  ledLayoutRestore = restoreLedLayout().finally(() => { ledLayoutRestore = undefined; });
-
   return {
     /** Register document-level dismissal handlers and resume observing the selected LED. */
     connect() {
+      if (!hasRestoredLayout) {
+        hasRestoredLayout = true;
+        ledLayoutRestore = restoreLedLayout().finally(() => { ledLayoutRestore = undefined; });
+      }
       const doc = root.ownerDocument;
       doc.addEventListener("pointerdown", dismissMenuOnPointerDown);
       doc.addEventListener("keydown", dismissOnEscape);
@@ -1309,16 +1313,45 @@ function initializeLedPanel(root) {
       ledSelectionResizeObserver.disconnect();
     },
 
-    /** Render the TLC5940 channels and the separate switched output. */
-    update(brightness, dc, out15s) {
-      brightness.forEach((level, i) => updateLed(leds[i], level, dc[i]));
-      updateLed(switchedLed, Number(out15s), out15s ? "On" : "Off");
+    /** Resize the grid while keeping the positions and settings of retained LEDs. */
+    configure(count, labels) {
+      while (leds.length > count) {
+        const led = leds.pop();
+        if (led === selectedLed) selectLed();
+        if (led === ledDrag?.led) ledDrag = undefined;
+        if (led === ledStyleTarget) {
+          if (ledStyleMenu.matches(":popover-open")) closeLedStyleMenu();
+          ledStyleTarget = undefined;
+        }
+        ledPositions.delete(led);
+        ledSettings.delete(led);
+        led.parentElement.remove();
+      }
+      while (leds.length < count) addLed(leds.length);
+
+      el.leds.style.setProperty("--led-rows", Math.max(1, Math.ceil(count / 8)));
+      leds.forEach((led, i) => {
+        const label = labels[i] || `OUT${i}`;
+        const positionBox = led.parentElement;
+        led.textContent = label;
+        positionBox.dataset.name = label;
+        led.title = `${label}: ${positionBox.dataset.value}`;
+      });
+      if (selectedLed) el.ledSettingsTitle.textContent = `${selectedLed.textContent} settings`;
+      updateShowLeds();
+    },
+
+    /** Render the supplied brightness and value pairs within the configured count. */
+    update(brightness, value) {
+      const count = Math.min(leds.length, brightness.length, value.length);
+      for (let i = 0; i < count; i++) updateLed(leds[i], brightness[i], value[i]);
     },
   };
 }
 
 /** Host the editable LED panel and display the latest simulator output values. */
 class RcLeds extends HTMLElement {
+  static observedAttributes = ["led-count", "led-labels"];
   #panel;
 
   /** Attach the panel template and initialize its controls. */
@@ -1329,8 +1362,27 @@ class RcLeds extends HTMLElement {
     this.#panel = initializeLedPanel(root);
   }
 
+  /** The number of LEDs displayed by the panel. */
+  get ledCount() {
+    const count = Number(this.getAttribute("led-count") ?? 17);
+    return Number.isSafeInteger(count) && count >= 0 ? count : 17;
+  }
+
+  set ledCount(count) {
+    this.setAttribute("led-count", count);
+  }
+
+  /** Apply the count and optional space-separated labels. */
+  attributeChangedCallback() {
+    const labels = this.getAttribute("led-labels")?.trim().split(/\s+/) ?? [];
+    this.#panel.configure(this.ledCount, labels);
+  }
+
   /** Start panel listeners and observation when the element enters the document. */
   connectedCallback() {
+    if (!this.hasAttribute("led-count") && !this.hasAttribute("led-labels")) {
+      this.#panel.configure(this.ledCount, []);
+    }
     this.#panel.connect();
   }
 
@@ -1340,13 +1392,12 @@ class RcLeds extends HTMLElement {
   }
 
   /**
-   * Render a simulator snapshot of the TLC5940 channels and switched output.
-   * @param {number[]} brightness Normalized brightness by TLC5940 channel.
-   * @param {number[]} dc Dot correction values by TLC5940 channel.
-   * @param {boolean} out15s Whether the switched output is on.
+   * Render the supplied LED levels and displayed values in channel order.
+   * @param {number[]} brightness Normalized brightness from 0 to 1 for each LED.
+   * @param {(number|string)[]} value Dot correction values or switched output labels.
    */
-  update(brightness, dc, out15s) {
-    this.#panel.update(brightness, dc, out15s);
+  update(brightness, value) {
+    this.#panel.update(brightness, value);
   }
 }
 
