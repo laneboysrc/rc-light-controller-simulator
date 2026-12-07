@@ -1,4 +1,9 @@
 /** @file Defines a simulator input channel with a fixed or selectable control type. */
+
+/**
+ * @typedef {"two-position"|"two-position-up-down"|"momentary"|"three-position"|"analog"|"multi-3"|"multi"} ChannelType
+ */
+
 const modes = new Map([
   ["two-position", "Two-position switch"],
   ["two-position-up-down", "Two-position switch up/down"],
@@ -70,7 +75,17 @@ template.innerHTML = `
 <input type="range" id="value" min="-100" max="100" value="0">
 `;
 
+/**
+ * Render an RC channel with a fixed control type or a menu of selectable modes.
+ * Range adjustments bubble as `input` events. Mode selections, button actions,
+ * and momentary transitions bubble as `change` events.
+ *
+ * @attr {string} name - Visible channel name used in accessible control labels.
+ * @attr {ChannelType} type - Fixed control type or mode menu.
+ * @attr {string} mode - Preferred initial mode for a selectable type.
+ */
 class RcChannel extends HTMLElement {
+  /** @type {string[]} Attributes that update the channel label or controls. */
   static observedAttributes = ["name", "type", "mode"];
 
   #label;
@@ -82,6 +97,7 @@ class RcChannel extends HTMLElement {
   #pointer = null;
   #heldKey = null;
 
+  /** Build the shadow DOM and wire the range, mode menu, and action button. */
   constructor() {
     super();
     const root = this.attachShadow({ mode: "open" });
@@ -135,36 +151,55 @@ class RcChannel extends HTMLElement {
     this.#bindMomentaryControl(this.#slider, ["ArrowRight", "ArrowUp", "End", " "]);
   }
 
+  /** Release any momentary press if the browser window loses focus. */
   connectedCallback() {
     window.addEventListener("blur", this.#release);
   }
 
+  /** Remove the window listener and release any held momentary control. */
   disconnectedCallback() {
     window.removeEventListener("blur", this.#release);
     this.#release();
   }
 
+  /** @returns {string} The channel name displayed on the card. */
   get name() {
     return this.getAttribute("name") ?? "";
   }
 
+  /** @param {string} name Name to display on the card and use in control labels. */
   set name(name) {
     this.setAttribute("name", name);
   }
 
+  /**
+   * @returns {ChannelType} The configured type, defaulting to analog if absent or invalid.
+   */
   get type() {
     const type = this.getAttribute("type");
     return modes.has(type) || type === "multi" || type === "multi-3" ? type : "analog";
   }
 
+  /**
+   * Configure the control. Fixed types hide the menu. The multi type offers all
+   * five modes, and multi-3 offers both two-position modes and momentary.
+   * @param {ChannelType} type Channel type to apply.
+   */
   set type(type) {
     this.setAttribute("type", type);
   }
 
+  /** @returns {number} Current channel input on a scale from -100 to 100. */
   get value() {
     return this.#slider.valueAsNumber;
   }
 
+  /**
+   * Refresh labels after a name change or rebuild the controls after a type or mode change.
+   * @param {string} attribute Name of the changed attribute.
+   * @param {string|null} oldValue Previous attribute value.
+   * @param {string|null} newValue New attribute value.
+   */
   attributeChangedCallback(attribute, oldValue, newValue) {
     if (oldValue === newValue) return;
     if (attribute === "name") {
@@ -200,23 +235,34 @@ class RcChannel extends HTMLElement {
     this.#updateLabels();
   }
 
+  /** Synchronize the visible label and accessible control names. */
   #updateLabels() {
     this.#label.textContent = this.name;
     this.#select.setAttribute("aria-label", this.name ? `${this.name} mode` : "Mode");
     this.#button.setAttribute("aria-label", `${this.#button.textContent} ${this.name}`.trim());
   }
 
+  /**
+   * Update the range value and immediately notify listeners.
+   * @param {number} value Channel input to assign.
+   */
   #setValue(value) {
     this.#slider.value = value;
     this.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
+  /** Clear the held pointer or key and return a pressed momentary channel to rest. */
   #release = () => {
     this.#pointer = null;
     this.#heldKey = null;
     if (this.#mode === "momentary" && this.value !== -100) this.#setValue(-100);
   };
 
+  /**
+   * Bind pointer and keyboard press and release handlers for momentary mode.
+   * @param {HTMLButtonElement|HTMLInputElement} control Control that receives the press.
+   * @param {string[]} pressKeys Keyboard keys that activate the control.
+   */
   #bindMomentaryControl(control, pressKeys) {
     control.onpointerdown = (event) => {
       if (this.#mode !== "momentary" || event.button !== 0 || this.#pointer !== null) return;
