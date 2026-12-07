@@ -5,7 +5,17 @@ import threading
 import time
 
 from .board import Board
+from .config_parser import ConfigParser
 from .mcu import MCU
+
+
+def _print_firmware_version(firmware: bytes) -> None:
+    try:
+        version = ConfigParser(firmware).get("LIGHT_CONTROLLER_CONFIG_T", "firmware_version")
+    except (KeyError, ValueError, OSError):
+        print("Firmware version unavailable", flush=True)
+    else:
+        print(f"Firmware version: {version}", flush=True)
 
 
 class Simulation:
@@ -17,6 +27,7 @@ class Simulation:
         self.measured_speed = 0.0
         self._stop = False
         self._build(firmware)
+        _print_firmware_version(firmware)
         self.thread = threading.Thread(
             target=self._loop, name="sim", daemon=True)
 
@@ -38,6 +49,7 @@ class Simulation:
     def load_firmware(self, firmware: bytes) -> None:
         with self.lock:
             self._restart(firmware, **self.board.inputs())
+            _print_firmware_version(firmware)
 
     def _restart(self, firmware: bytes, **inputs) -> None:
         console_seq = self.board.console_seq
