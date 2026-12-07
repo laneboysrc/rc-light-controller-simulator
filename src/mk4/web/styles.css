@@ -156,47 +156,6 @@ button.on {
   border-color: var(--acc);
 }
 
-.diagnostics {
-  background: #ffeda5;
-  color: #6a6a6a;
-  font-family: Arial, sans-serif;
-}
-
-.diagnostics-heading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 10px;
-}
-
-.diagnostics-heading h2 {
-  margin: 0;
-  color: #000;
-  font-size: 22px;
-}
-
-.diagnostics-heading small {
-  font-size: 12px;
-}
-
-.diagnostics pre {
-  margin: 0;
-  font: 13px/1.25 monospace;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-@media (prefers-color-scheme: dark) {
-  .diagnostics {
-    background: var(--card);
-    color: var(--mute);
-  }
-
-  .diagnostics-heading h2 {
-    color: var(--fg);
-  }
-}
-
 .pin {
   border: 1px solid var(--line);
   border-radius: 5px;

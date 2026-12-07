@@ -1,5 +1,6 @@
 /** @file Connects the simulator's browser controls and displays to its HTTP and event endpoints. */
 import "./rc-leds.js";
+import "./lc-diagnostics.js";
 
 const el = {};
 el.simSpeed = document.getElementById("sim-speed");
@@ -28,11 +29,7 @@ el.o_aux2 = document.getElementById("o_aux2");
 el.servo = document.getElementById("servo");
 el.servoArm = document.getElementById("servo-arm");
 el.servo_us = document.getElementById("servo_us");
-el.console = document.getElementById("console");
-
-const maxDiagnosticsEntries = 20;
-const diagnosticsEntries = [];
-let diagnosticsTail = "";
+el.diagnostics = document.querySelector("lc-diagnostics");
 
 let pendingPost = Promise.resolve();
 let lastChannelPost = -Infinity;
@@ -201,9 +198,7 @@ el.center.onclick = () => {
 /** Reset the simulator and its controls, then restart the receiver initialization timer. */
 el.reset.onclick = () => {
   sliderUpdatePending = false;
-  diagnosticsEntries.length = 0;
-  diagnosticsTail = "";
-  el.console.textContent = "";
+  el.diagnostics.clear();
   centerSticks(allSticks);
   setCh3(false);
   el.no_signal.checked = false;
@@ -257,23 +252,6 @@ function setServoPulse(pulseUs) {
 }
 
 /**
- * Add complete diagnostic lines from a UART chunk and retain any unfinished line.
- * @param {string} chunk Text received since the previous event.
- */
-function updateDiagnostics(chunk) {
-  const lines = (diagnosticsTail + chunk).split(/\r?\n/);
-  diagnosticsTail = lines.pop();
-  const timestamp = new Date().toISOString();
-  for (const line of lines) {
-    if (line.trim()) {
-      diagnosticsEntries.unshift(`${timestamp} ${line}`);
-    }
-  }
-  diagnosticsEntries.splice(maxDiagnosticsEntries);
-  el.console.textContent = diagnosticsEntries.join("\n");
-}
-
-/**
  * Render a simulator snapshot and add any new diagnostic output.
  * @param {MessageEvent<string>} e Server-sent event containing a JSON snapshot.
  */
@@ -291,6 +269,6 @@ eventSource.onmessage = (e) => {
   setServoPulse(s.servo_us);
 
   if (s.console) {
-    updateDiagnostics(s.console);
+    el.diagnostics.appendChunk(s.console);
   }
 };
