@@ -1,5 +1,6 @@
 /** @file Connects the simulator's browser controls and displays to its HTTP and event endpoints. */
 import "./rc-leds.js";
+import "./rc-channel.js";
 import "./lc-diagnostics.js";
 
 const el = {};
@@ -75,13 +76,8 @@ el.firmwareFile.onchange = async () => {
   }
 };
 
-const primarySticks = ["steering", "throttle"];
-const auxCards = [...document.querySelectorAll(".aux-card")].map((card) => ({
-  slider: card.querySelector("input"),
-  mode: card.querySelector("select"),
-  button: card.querySelector("button"),
-  label: card.querySelector("label").textContent,
-}));
+const auxChannels = ["aux0", "aux1", "aux2"].map((id) => document.getElementById(id));
+const channels = [el.steering, el.throttle, ...auxChannels];
 const sliderSendInterval = 20;
 let sliderUpdatePending = false;
 let sliderSendScheduled = false;
@@ -89,11 +85,11 @@ let sliderSendScheduled = false;
 /** Send the current state of the RC channels to the simulator. */
 const sendChannels = () => {
   sliderUpdatePending = false;
-  const aux = auxCards.map(({ slider }) => +slider.value);
+  const aux = auxChannels.map((channel) => channel.value);
   const fiveChannel = el.five_channel.checked;
   post("/api/input", {
-    steering: +el.steering.value,
-    throttle: +el.throttle.value,
+    steering: el.steering.value,
+    throttle: el.throttle.value,
     ch3: !fiveChannel && aux[0] > 0,
     five_channel: fiveChannel,
     initializing: el.initializing.checked,
@@ -126,109 +122,10 @@ const scheduleSliderSend = async () => {
   sliderSendScheduled = false;
 };
 
-for (const id of primarySticks) {
-  el[id].oninput = scheduleSliderSend;
+for (const channel of channels) {
+  channel.oninput = scheduleSliderSend;
+  channel.onchange = sendChannels;
 }
-
-const resetAux = auxCards.map(({ slider, mode, button, label }) => {
-  let direction = 1;
-  let pointer = null;
-  let heldKey = null;
-
-  const setValue = (value) => {
-    slider.value = value;
-    sendChannels();
-  };
-
-  const reset = () => {
-    pointer = null;
-    heldKey = null;
-    direction = 1;
-    const analog = mode.value === "analog";
-    slider.step = analog ? 1 : mode.value === "three-position" ? 100 : 200;
-    slider.value = analog ? 0 : -100;
-    button.textContent = analog ? "center" : "toggle";
-    button.setAttribute("aria-label", button.textContent + " " + label);
-  };
-
-  const release = () => {
-    pointer = null;
-    heldKey = null;
-    if (mode.value === "momentary" && +slider.value !== -100) {
-      setValue(-100);
-    }
-  };
-
-  mode.onchange = () => {
-    reset();
-    sendChannels();
-  };
-
-  slider.oninput = () => {
-    if (mode.value === "momentary") {
-      // Send both edges of a brief press through the request queue.
-      setValue(pointer !== null || heldKey !== null ? +slider.value : -100);
-    } else {
-      if (+slider.value !== 0) direction = +slider.value < 0 ? 1 : -1;
-      scheduleSliderSend();
-    }
-  };
-
-  button.onclick = (event) => {
-    const value = +slider.value;
-    switch (mode.value) {
-      case "analog":
-        setValue(0);
-        break;
-      case "three-position":
-        setValue(value + direction * 100);
-        if (Math.abs(+slider.value) === 100) direction *= -1;
-        break;
-      case "momentary":
-        // A click from assistive technology may have no pointer or key events.
-        if (event.detail === 0) {
-          setValue(100);
-          release();
-        }
-        break;
-      default:
-        setValue(-value);
-    }
-  };
-
-  for (const control of [slider, button]) {
-    control.onpointerdown = (event) => {
-      if (mode.value !== "momentary" || event.button !== 0 || pointer !== null) return;
-      pointer = event.pointerId;
-      control.setPointerCapture(pointer);
-      if (control === button) setValue(100);
-    };
-    control.onpointerup = control.onpointercancel = control.onlostpointercapture = (event) => {
-      if (pointer === event.pointerId) release();
-    };
-
-    const pressKeys = control === button ? [" ", "Enter"] : ["ArrowRight", "ArrowUp", "End", " "];
-    control.onkeydown = (event) => {
-      if (mode.value !== "momentary" || !pressKeys.includes(event.key)) return;
-      event.preventDefault();
-      if (event.repeat || heldKey !== null) return;
-      heldKey = event.key;
-      setValue(100);
-    };
-    control.onkeyup = (event) => {
-      if (mode.value !== "momentary" || !pressKeys.includes(event.key)) return;
-      event.preventDefault();
-      if (heldKey === event.key) release();
-    };
-    control.onblur = () => {
-      if (heldKey !== null) release();
-    };
-  }
-  window.addEventListener("blur", release);
-
-  reset();
-  return reset;
-});
 
 el.auxrows.hidden = !el.five_channel.checked;
 el.five_channel.onchange = () => {
@@ -250,20 +147,11 @@ const scheduleInitializationEnd = () => {
 
 window.addEventListener("load", scheduleInitializationEnd, { once: true });
 
-for (const button of document.querySelectorAll("[data-center-stick]")) {
-  /** Center this stick and send the resulting RC inputs. */
-  button.onclick = () => {
-    el[button.dataset.centerStick].value = 0;
-    sendChannels();
-  };
-}
-
 /** Reset the simulator and its controls, then restart the receiver initialization timer. */
 el.reset.onclick = () => {
   sliderUpdatePending = false;
   el.diagnostics.clear();
-  for (const id of primarySticks) el[id].value = 0;
-  for (const reset of resetAux) reset();
+  for (const channel of channels) channel.reset();
   el.no_signal.checked = false;
   el.initializing.checked = true;
   post("/api/control", { action: "reset" });

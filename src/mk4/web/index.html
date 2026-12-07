@@ -31,67 +31,13 @@
     </rc-leds>
 
     <div class="card-stack">
-      <section class="card stick-card">
-        <div class="stick-heading">
-          <h2><label for="steering">Steering</label></h2>
-          <button type="button" data-center-stick="steering" aria-label="Center steering">center</button>
-        </div>
-        <input type="range" id="steering" min="-100" max="100" value="0">
-      </section>
-
-      <section class="card stick-card">
-        <div class="stick-heading">
-          <h2><label for="throttle">Throttle</label></h2>
-          <button type="button" data-center-stick="throttle" aria-label="Center throttle">center</button>
-        </div>
-        <input type="range" id="throttle" min="-100" max="100" value="0">
-      </section>
-
-      <section class="card stick-card aux-card">
-        <div class="stick-heading">
-          <h2><label for="aux0">AUX</label></h2>
-          <button type="button">toggle</button>
-          <select aria-label="AUX mode">
-            <option value="two-position">Two-position switch</option>
-            <option value="up-down">Two-position switch up/down</option>
-            <option value="momentary">Momentary</option>
-            <option value="three-position">Three-position switch</option>
-            <option value="analog">Analog</option>
-          </select>
-        </div>
-        <input type="range" id="aux0" min="-100" max="100" value="-100" step="200">
-      </section>
+      <rc-channel id="steering" name="Steering" type="analog"></rc-channel>
+      <rc-channel id="throttle" name="Throttle" type="analog"></rc-channel>
+      <rc-channel id="aux0" name="AUX" type="multi"></rc-channel>
 
       <div class="card-stack" id="auxrows" hidden>
-        <section class="card stick-card aux-card">
-          <div class="stick-heading">
-            <h2><label for="aux1">AUX2</label></h2>
-            <button type="button">center</button>
-            <select aria-label="AUX2 mode">
-              <option value="two-position">Two-position switch</option>
-              <option value="up-down">Two-position switch up/down</option>
-              <option value="momentary">Momentary</option>
-              <option value="three-position">Three-position switch</option>
-              <option value="analog" selected>Analog</option>
-            </select>
-          </div>
-          <input type="range" id="aux1" min="-100" max="100" value="0" step="1">
-        </section>
-
-        <section class="card stick-card aux-card">
-          <div class="stick-heading">
-            <h2><label for="aux2">AUX3</label></h2>
-            <button type="button">center</button>
-            <select aria-label="AUX3 mode">
-              <option value="two-position">Two-position switch</option>
-              <option value="up-down">Two-position switch up/down</option>
-              <option value="momentary">Momentary</option>
-              <option value="three-position">Three-position switch</option>
-              <option value="analog" selected>Analog</option>
-            </select>
-          </div>
-          <input type="range" id="aux2" min="-100" max="100" value="0" step="1">
-        </section>
+        <rc-channel id="aux1" name="AUX2" type="multi" mode="analog"></rc-channel>
+        <rc-channel id="aux2" name="AUX3" type="multi" mode="analog"></rc-channel>
       </div>
     </div>
 
