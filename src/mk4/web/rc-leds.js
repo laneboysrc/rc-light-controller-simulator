@@ -3,7 +3,9 @@ const ledTemplate = document.createElement("template");
 ledTemplate.innerHTML = `
 <style>
   :host {
-    display: block;
+    display: grid;
+    grid-template: var(--led-height) / var(--led-width);
+    place-items: center;
     text-align: center;
     color: var(--mute, inherit);
   }
@@ -17,7 +19,6 @@ ledTemplate.innerHTML = `
     box-sizing: border-box;
     width: var(--led-width);
     height: var(--led-height);
-    margin: 0 auto var(--led-label-gap, var(--led-gap));
     border-radius: var(--led-radius, 50%);
     background: color-mix(in srgb,
       var(--led-off-color, var(--led-off, #d6d9e0)) var(--led-off-opacity, 100%), transparent);
@@ -29,7 +30,18 @@ ledTemplate.innerHTML = `
   }
 
   .label {
-    display: var(--led-label-display, inline);
+    display: var(--led-label-display, block);
+    line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
+    text-shadow: 0 0 calc(2 * var(--led-unit)) #fff,
+      0 0 calc(4 * var(--led-unit)) #fff,
+      0 0 calc(6 * var(--led-unit)) #fff;
+  }
+
+  .lamp,
+  .label {
+    grid-area: 1 / 1;
   }
 </style>
 <span class="lamp" aria-hidden="true"></span>
@@ -55,6 +67,17 @@ class RcLed extends HTMLElement {
     return this.#lamp.getBoundingClientRect();
   }
 
+  /** Change the output label and refresh its tooltip. */
+  set label(label) {
+    this.textContent = label;
+    this.#updateTitle();
+  }
+
+  #updateTitle() {
+    const title = `${this.textContent}: ${this.#value.textContent}`;
+    if (this.title !== title) this.title = title;
+  }
+
   /**
    * Render the lamp, its displayed output value, and its tooltip.
    * @param {number} brightness Normalized lamp brightness from 0 to 1.
@@ -68,8 +91,7 @@ class RcLed extends HTMLElement {
     this.#lamp.style.boxShadow =
       brightness > 0 ? `0 0 calc(${4 + 18 * glow} * var(--led-unit)) color-mix(in srgb, var(--led-on-color, #ffc83c) ${70 * glow}%, transparent)` : "";
     this.#value.textContent = value;
-    const title = `${this.textContent}: ${value}`;
-    if (this.title !== title) this.title = title;
+    this.#updateTitle();
   }
 }
 
@@ -217,7 +239,6 @@ panelTemplate.innerHTML = String.raw`
 
   .led-workspace:has(#show-led-labels:not(:checked)) .leds {
     --led-label-display: none;
-    --led-label-gap: 0px;
   }
 
   .led-position {
@@ -225,31 +246,17 @@ panelTemplate.innerHTML = String.raw`
     --led-unit: 0.1cqw;
     --led-width: calc(var(--led-width-units, 34) * var(--led-unit));
     --led-height: calc(var(--led-height-units, 34) * var(--led-unit));
-    --led-gap: calc(4 * var(--led-unit));
     display: grid;
     position: relative;
     grid-column: var(--column);
     grid-row: var(--row);
-    width: max-content;
-    min-width: var(--led-width);
+    width: var(--led-width);
+    height: var(--led-height);
     font-size: calc(11 * var(--led-unit));
     pointer-events: none;
   }
 
-  .led-position::before {
-    /* Keep the positioning box sized for the labeled LED in both modes. */
-    content: attr(data-name) "\A" attr(data-value);
-    margin-top: calc(var(--led-height) + var(--led-gap));
-    white-space: pre;
-    visibility: hidden;
-  }
-
   .led-position > rc-led {
-    position: absolute;
-    top: 0;
-    left: 50%;
-    translate: -50%;
-    width: max-content;
     cursor: grab;
     pointer-events: auto;
     touch-action: none;
@@ -319,12 +326,6 @@ panelTemplate.innerHTML = String.raw`
     padding: 0;
     border: 0;
     box-shadow: inset 0 0 0 1px #000;
-  }
-
-  .leds.has-background rc-led {
-    text-shadow: 0 0 calc(2 * var(--led-unit)) #fff,
-      0 0 calc(4 * var(--led-unit)) #fff,
-      0 0 calc(6 * var(--led-unit)) #fff;
   }
 
   .led-resize {
@@ -527,14 +528,6 @@ function initializeLedPanel(root) {
   el.ledLayoutFile = root.getElementById("led-layout-file");
   el.ledLayoutError = root.getElementById("led-layout-error");
 
-  /** Render an output and sync the label used to size its positioning box. */
-  const updateLed = (led, brightness, value) => {
-    led.update(brightness, value);
-    const positionBox = led.parentElement;
-    const labelValue = String(value);
-    if (positionBox.dataset.value !== labelValue) positionBox.dataset.value = labelValue;
-  };
-
   const leds = [];
 
   /** Add an output at the given index in the default grid. */
@@ -549,7 +542,6 @@ function initializeLedPanel(root) {
     positionBox.style.setProperty("--column", i % 8 + 1);
     positionBox.style.setProperty("--row", Math.floor(i / 8) + 1);
     positionBox.append(led);
-    updateLed(led, 0, 0);
     el.leds.append(positionBox);
     leds.push(led);
   };
@@ -1331,11 +1323,7 @@ function initializeLedPanel(root) {
 
       el.leds.style.setProperty("--led-rows", Math.max(1, Math.ceil(count / 8)));
       leds.forEach((led, i) => {
-        const label = labels[i] || `OUT${i}`;
-        const positionBox = led.parentElement;
-        led.textContent = label;
-        positionBox.dataset.name = label;
-        led.title = `${label}: ${positionBox.dataset.value}`;
+        led.label = labels[i] || `OUT${i}`;
       });
       if (selectedLed) el.ledSettingsTitle.textContent = `${selectedLed.textContent} settings`;
       updateShowLeds();
@@ -1344,7 +1332,7 @@ function initializeLedPanel(root) {
     /** Render the supplied brightness and value pairs within the configured count. */
     update(brightness, value) {
       const count = Math.min(leds.length, brightness.length, value.length);
-      for (let i = 0; i < count; i++) updateLed(leds[i], brightness[i], value[i]);
+      for (let i = 0; i < count; i++) leds[i].update(brightness[i], value[i]);
     },
   };
 }
