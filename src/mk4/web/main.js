@@ -13,10 +13,11 @@ el.reset = document.getElementById("reset");
 el.leds = document.querySelector("rc-leds");
 el.steering = document.getElementById("steering");
 el.throttle = document.getElementById("throttle");
-el.five_channel = document.getElementById("five_channel");
+el.protocol = document.getElementById("protocol");
 el.initializing = document.getElementById("initializing");
 el.no_signal = document.getElementById("no_signal");
-el.auxrows = document.getElementById("auxrows");
+el.extendedAux = document.getElementById("extended-aux");
+el.ibusAux = document.getElementById("ibus-aux");
 el.servo = document.getElementById("servo");
 el.servoArm = document.getElementById("servo-arm");
 el.servo_us = document.getElementById("servo_us");
@@ -78,6 +79,7 @@ el.firmwareFile.onchange = async () => {
 
 const auxChannels = ["aux0", "aux1", "aux2"].map((id) => document.getElementById(id));
 const channels = [el.steering, el.throttle, ...auxChannels];
+const ibusChannels = el.ibusAux.querySelectorAll("rc-channel");
 const sliderSendInterval = 20;
 let sliderUpdatePending = false;
 let sliderSendScheduled = false;
@@ -86,7 +88,7 @@ let sliderSendScheduled = false;
 const sendChannels = () => {
   sliderUpdatePending = false;
   const aux = auxChannels.map((channel) => channel.value);
-  const fiveChannel = el.five_channel.checked;
+  const fiveChannel = usesExtendedAux();
   post("/api/input", {
     steering: el.steering.value,
     throttle: el.throttle.value,
@@ -127,9 +129,18 @@ for (const channel of channels) {
   channel.onchange = sendChannels;
 }
 
-el.auxrows.hidden = !el.five_channel.checked;
-el.five_channel.onchange = () => {
-  el.auxrows.hidden = !el.five_channel.checked;
+/** Both extended layouts use the simulator's existing five-channel frames. */
+const usesExtendedAux = () => ["5-channel", "ibus"].includes(el.protocol.value);
+
+/** Show the channels available in the selected layout. */
+const updateChannelVisibility = () => {
+  el.extendedAux.hidden = !usesExtendedAux();
+  el.ibusAux.hidden = el.protocol.value !== "ibus";
+};
+
+updateChannelVisibility();
+el.protocol.onchange = () => {
+  updateChannelVisibility();
   sendChannels();
 };
 el.initializing.onchange = el.no_signal.onchange = sendChannels;
@@ -151,7 +162,7 @@ window.addEventListener("load", scheduleInitializationEnd, { once: true });
 el.reset.onclick = () => {
   sliderUpdatePending = false;
   el.diagnostics.clear();
-  for (const channel of channels) channel.reset();
+  for (const channel of [...channels, ...ibusChannels]) channel.reset();
   el.no_signal.checked = false;
   el.initializing.checked = true;
   post("/api/control", { action: "reset" });

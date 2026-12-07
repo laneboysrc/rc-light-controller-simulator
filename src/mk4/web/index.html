@@ -35,9 +35,14 @@
       <rc-channel id="throttle" name="Throttle" type="analog"></rc-channel>
       <rc-channel id="aux0" name="AUX" type="multi"></rc-channel>
 
-      <div class="card-stack" id="auxrows" hidden>
+      <div class="card-stack" id="extended-aux" hidden>
         <rc-channel id="aux1" name="AUX2" type="multi" mode="analog"></rc-channel>
         <rc-channel id="aux2" name="AUX3" type="multi" mode="analog"></rc-channel>
+      </div>
+      <div class="card-stack" id="ibus-aux" hidden>
+        <rc-channel name="AUX4" type="analog"></rc-channel>
+        <rc-channel name="AUX5" type="analog"></rc-channel>
+        <rc-channel name="AUX6" type="analog"></rc-channel>
       </div>
     </div>
 
@@ -102,12 +107,19 @@
         </svg>
       </section>
 
-      <section class="card">
-        <h2>Pre-Processor input</h2>
-        <div class="row">
-          <label>Frame</label><label class="frame-option"><input type="checkbox" id="five_channel"> 5-channel</label>
-          <label class="frame-option"><input type="checkbox" id="initializing" autocomplete="off" checked> init flag</label>
-          <label class="frame-option"><input type="checkbox" id="no_signal"> no signal</label>
+      <section class="card expert-settings">
+        <h2>Expert settings</h2>
+        <div class="input-settings">
+          <label><input type="checkbox" id="initializing" autocomplete="off" checked> Startup</label>
+          <label><input type="checkbox" id="no_signal"> Simulate no signal</label>
+          <label for="protocol">Communication protocol:
+            <select id="protocol" autocomplete="off">
+              <option value="automatic">Automatic</option>
+              <option value="3-channel">3-channel</option>
+              <option value="5-channel">5-channel</option>
+              <option value="ibus">i-Bus</option>
+            </select>
+          </label>
         </div>
       </section>
     </div>

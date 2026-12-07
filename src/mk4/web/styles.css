@@ -4,6 +4,7 @@
   --header: #ff9900;
   --fg: #000;
   --mute: #000;
+  --settings-label: #808080;
   --line: #000;
   --acc: #2563eb;
   --led-off: #d6d9e0;
@@ -17,6 +18,7 @@
     --card: #1b2029;
     --fg: #e6e9ef;
     --mute: #8b93a3;
+    --settings-label: #a8afbd;
     --line: #2b3240;
     --acc: #6ea0ff;
     --led-off: #2a303c;
@@ -121,30 +123,31 @@ main {
   grid-column: 1/-1;
 }
 
-.row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 8px 0;
+.expert-settings {
+  font-family: Arial, sans-serif;
 }
 
-.row label {
-  width: 84px;
-  color: var(--mute);
+.expert-settings h2 {
+  display: block;
+  margin-bottom: 8px;
 }
 
-.row label.frame-option {
-  width: auto;
+.input-settings {
+  display: grid;
+  gap: 8px;
+  color: var(--settings-label);
+  font-size: 1rem;
+  font-weight: 700;
 }
 
-.row input[type=range] {
-  flex: 1;
+.input-settings input[type=checkbox] {
+  margin: 0;
+  vertical-align: baseline;
 }
 
-.row output {
-  width: 40px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+.input-settings select {
+  font: inherit;
+  font-weight: normal;
 }
 
 button {
