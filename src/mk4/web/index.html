@@ -5,49 +5,56 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:;base64,iVBORw0KGgo=">
-  <title>RC Light Controller Simulator</title>
+  <title data-i18n="app.title">RC Light Controller Simulator</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
 
 <body>
   <header>
     <h1>
-      RC Light Controller Simulator <small>Mk4 - Master / Pre-Processor input</small>
+      <span data-i18n="app.title">RC Light Controller Simulator</span>
     </h1>
     <div class="header-status">
       <span class="sim-speed" id="sim-speed" role="img" title="0× real time"></span>
       <span>CPU: <span id="cpu-status">0.0000 s</span></span>
     </div>
-    <button type="button" id="load-firmware">Load firmware</button>
+    <button type="button" id="load-firmware" data-i18n="firmware.load">Load firmware</button>
     <input type="file" id="firmware-file" accept=".bin,.hex" hidden>
-    <button type="button" id="reset">Reset</button>
-    <button type="button" id="layout-toggle" aria-controls="simulator-layout"
-      aria-label="Switch to landscape layout" title="Landscape layout requires a viewport at least 1024 px wide" disabled>
-      <!-- Tabler Icons: layout-columns and layout-rows -->
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12"/>
-        <path class="layout-columns-icon" d="M12 4v16"/>
-        <path class="layout-rows-icon" d="M4 12h16"/>
-      </svg>
-    </button>
+    <button type="button" id="reset" data-i18n="app.reset">Reset</button>
+    <div class="header-controls">
+      <span class="header-subtitle" data-i18n="app.subtitle">Mk4 - Master / Pre-Processor input</span>
+      <select id="language" autocomplete="off" aria-label="Language" data-i18n-aria-label="app.language">
+        <option value="en" lang="en">English</option>
+        <option value="de" lang="de">Deutsch</option>
+      </select>
+      <button type="button" id="layout-toggle" aria-controls="simulator-layout"
+        aria-label="Switch to landscape layout" title="Landscape layout requires a viewport at least 1024 px wide" disabled>
+        <!-- Tabler Icons: layout-columns and layout-rows -->
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12"/>
+          <path class="layout-columns-icon" d="M12 4v16"/>
+          <path class="layout-rows-icon" d="M4 12h16"/>
+        </svg>
+      </button>
+    </div>
     <p id="firmware-status" role="status"></p>
   </header>
 
   <main id="simulator-layout" data-layout="portrait">
     <rc-leds id="led-panel" class="card wide" led-count="17"
       led-labels="OUT0 OUT1 OUT2 OUT3 OUT4 OUT5 OUT6 OUT7 OUT8 OUT9 OUT10 OUT11 OUT12 OUT13 OUT14 OUT15 OUT15S">
-      <span slot="heading">LED outputs</span>
+      <span slot="heading" data-i18n="led.outputs">LED outputs</span>
     </rc-leds>
 
-    <div id="layout-divider" role="separator" aria-label="LED panel width"
+    <div id="layout-divider" role="separator" aria-label="LED panel width" data-i18n-aria-label="layout.width"
       aria-orientation="vertical" aria-controls="led-panel" aria-valuemin="35" aria-valuemax="65"
       aria-valuenow="50" tabindex="0" hidden></div>
 
     <div id="control-cards">
       <div class="card-stack">
-        <rc-channel id="steering" name="Steering" type="analog"></rc-channel>
-        <rc-channel id="throttle" name="Throttle" type="analog"></rc-channel>
+        <rc-channel id="steering" name="Steering" data-name-key="channel.steering" type="analog"></rc-channel>
+        <rc-channel id="throttle" name="Throttle" data-name-key="channel.throttle" type="analog"></rc-channel>
         <rc-channel id="aux0" name="AUX" type="multi"></rc-channel>
 
         <div class="card-stack" id="extended-aux" hidden>
@@ -65,15 +72,15 @@
         <rc-servo></rc-servo>
 
         <section class="card expert-settings">
-          <h2>Expert settings</h2>
+          <h2 data-i18n="expert.title">Expert settings</h2>
           <div class="input-settings">
-            <label><input type="checkbox" id="initializing" autocomplete="off" checked> Startup</label>
-            <label><input type="checkbox" id="no_signal"> Simulate no signal</label>
-            <label for="protocol">Communication protocol:
+            <label><input type="checkbox" id="initializing" autocomplete="off" checked> <span data-i18n="expert.startup">Startup</span></label>
+            <label><input type="checkbox" id="no_signal"> <span data-i18n="expert.noSignal">Simulate no signal</span></label>
+            <label for="protocol"><span data-i18n="expert.protocol">Communication protocol:</span>
               <select id="protocol" autocomplete="off">
-                <option value="automatic">Automatic</option>
-                <option value="3-channel">3-channel</option>
-                <option value="5-channel">5-channel</option>
+                <option value="automatic" data-i18n="expert.auto">Automatic</option>
+                <option value="3-channel" data-i18n="expert.three">3-channel</option>
+                <option value="5-channel" data-i18n="expert.five">5-channel</option>
                 <option value="ibus">i-Bus</option>
               </select>
             </label>

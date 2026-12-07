@@ -1,4 +1,5 @@
 /** @file Displays a servo pulse and animates the output arm. */
+import { translate } from "./i18n.js";
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const degreesPerMs = 60 / 75;
 
@@ -49,7 +50,7 @@ template.innerHTML = `
 </style>
 <section>
   <div>
-    <h2>Servo output</h2> <b id="servo_us">1500</b> µs
+    <h2 data-i18n="servo.output">Servo output</h2> <b id="servo_us">1500</b> µs
   </div>
   <div class="servo">
     <div id="servo"></div>
@@ -121,9 +122,14 @@ class RcServo extends HTMLElement {
     super();
     const root = this.attachShadow({ mode: "open" });
     root.append(template.content.cloneNode(true));
+    this.localize();
     this.#marker = root.getElementById("servo");
     this.#readout = root.getElementById("servo_us");
     this.#arm = root.getElementById("servo-arm");
+  }
+
+  localize() {
+    translate(this.shadowRoot);
   }
 
   /**

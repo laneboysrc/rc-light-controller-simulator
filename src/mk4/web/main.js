@@ -1,9 +1,10 @@
 /** @file Connects the simulator's browser controls and displays to its HTTP and event endpoints. */
+import { formatNumber, language, setLanguage, t, translate } from "./i18n.js";
 import "./rc-leds.js";
 import "./rc-channel.js";
 import "./rc-servo.js";
 import "./lc-diagnostics.js";
-import "./layout.js";
+import { updateLayout } from "./layout.js";
 
 const el = {};
 el.simSpeed = document.getElementById("sim-speed");
@@ -25,6 +26,19 @@ el.diagnostics = document.querySelector("lc-diagnostics");
 
 let pendingPost = Promise.resolve();
 let lastChannelPost = -Infinity;
+let firmwareStatus;
+let latestSnapshot;
+
+function renderFirmwareStatus() {
+  if (!firmwareStatus) return;
+  const { key, values } = firmwareStatus;
+  el.firmwareStatus.textContent = t(key, values);
+}
+
+function showFirmwareStatus(key, values) {
+  firmwareStatus = { key, values };
+  renderFirmwareStatus();
+}
 
 /**
  * Queue a simulator request behind earlier requests, even if an earlier request failed.
@@ -57,21 +71,21 @@ el.firmwareFile.onchange = async () => {
 
   const extension = file.name.toLowerCase().match(/\.(bin|hex)$/)?.[1];
   if (!extension) {
-    el.firmwareStatus.textContent = "Select a .bin or .hex firmware file.";
+    showFirmwareStatus("firmware.extension");
     return;
   }
   const contentType = extension === "hex" ? "application/x-intel-hex" : "application/octet-stream";
   el.loadFirmware.disabled = true;
-  el.firmwareStatus.textContent = `Loading ${file.name}…`;
+  showFirmwareStatus("firmware.loading", { filename: file.name });
   try {
     const response = await post("/api/firmware", file, contentType);
     if (!response.ok) {
       const { error } = await response.json();
       throw new Error(error || `HTTP ${response.status}`);
     }
-    el.firmwareStatus.textContent = `Loaded ${file.name}.`;
+    showFirmwareStatus("firmware.loaded", { filename: file.name });
   } catch (error) {
-    el.firmwareStatus.textContent = `Could not load ${file.name}. ${error.message}`;
+    showFirmwareStatus("firmware.failed", { filename: file.name, detail: error.message });
   } finally {
     el.loadFirmware.disabled = false;
   }
@@ -175,17 +189,48 @@ el.reset.onclick = () => {
  */
 const eventSource = new EventSource("/events");
 
+function renderReadouts(s) {
+  el.cpuStatus.textContent = s.fault || t("app.elapsed", { time: formatNumber(s.t_ms / 1000, 4) });
+  el.simSpeed.classList.toggle("in-range", s.measured_speed >= 0.9 && s.measured_speed <= 1.0);
+  el.simSpeed.title = t("app.speed", { speed: formatNumber(s.measured_speed, 2) });
+
+  el.leds.update([...s.led, Number(s.out15s)], [...s.dc, t(s.out15s ? "led.on" : "led.off")]);
+}
+
+const languageSelector = document.getElementById("language");
+
+function updateLanguage() {
+  document.documentElement.lang = language;
+  languageSelector.value = language;
+  translate(document);
+  updateLayout();
+  for (const channel of [...channels, ...ibusChannels]) channel.localize();
+  el.leds.localize();
+  el.servo.localize();
+  el.diagnostics.localize();
+  renderFirmwareStatus();
+  if (latestSnapshot) {
+    renderReadouts(latestSnapshot);
+  } else {
+    el.cpuStatus.textContent = t("app.elapsed", { time: formatNumber(0, 4) });
+    el.simSpeed.title = t("app.speed", { speed: formatNumber(0) });
+  }
+}
+
+languageSelector.addEventListener("change", () => {
+  setLanguage(languageSelector.value);
+  updateLanguage();
+});
+updateLanguage();
+
 /**
  * Render a simulator snapshot and add any new diagnostic output.
  * @param {MessageEvent<string>} e Server-sent event containing a JSON snapshot.
  */
 eventSource.onmessage = (e) => {
   const s = JSON.parse(e.data);
-  el.cpuStatus.textContent = s.fault || `${(s.t_ms / 1000).toFixed(4)} s`;
-  el.simSpeed.classList.toggle("in-range", s.measured_speed >= 0.9 && s.measured_speed <= 1.0);
-  el.simSpeed.title = `${s.measured_speed}× real time`;
-
-  el.leds.update([...s.led, Number(s.out15s)], [...s.dc, s.out15s ? "On" : "Off"]);
+  latestSnapshot = s;
+  renderReadouts(s);
 
   el.servo.update(s.servo_us);
 

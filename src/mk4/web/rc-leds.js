@@ -1,4 +1,5 @@
 /** @file Defines the simulator's LED output elements and editable layout panel. */
+import { t, translate } from "./i18n.js";
 const ledTemplate = document.createElement("template");
 ledTemplate.innerHTML = `
 <style>
@@ -422,19 +423,19 @@ panelTemplate.innerHTML = String.raw`
   }
 </style>
 <div class="led-toolbar">
-  <h2><slot name="heading">LED outputs</slot></h2>
-  <button type="button" id="save-led-layout">Save layout</button>
-  <button type="button" id="load-led-layout">Load layout</button>
-  <button type="button" id="clear-led-layout">Clear layout</button>
+  <h2><slot name="heading" data-i18n="led.outputs">LED outputs</slot></h2>
+  <button type="button" id="save-led-layout" data-i18n="led.save">Save layout</button>
+  <button type="button" id="load-led-layout" data-i18n="led.load">Load layout</button>
+  <button type="button" id="clear-led-layout" data-i18n="led.clear">Clear layout</button>
   <input type="file" id="led-layout-file" accept=".json,application/json" hidden>
 </div>
 <p class="err" id="led-layout-error" role="alert" hidden></p>
 <div class="led-workspace" id="led-workspace">
   <div class="led-canvas">
-    <div class="leds" id="leds" tabindex="0" role="group" aria-label="LED canvas"
-      aria-description="Press Enter or Space to open panel settings.">
-      <button type="button" class="led-resize" id="led-resize" aria-label="Resize LED panel"
-        aria-description="Use the arrow keys to resize the panel."></button>
+    <div class="leds" id="leds" tabindex="0" role="group" aria-label="LED canvas" data-i18n-aria-label="led.canvas"
+      aria-description="Press Enter or Space to open panel settings." data-i18n-aria-description="led.canvasKeys">
+      <button type="button" class="led-resize" id="led-resize" aria-label="Resize LED panel" data-i18n-aria-label="led.resize"
+        aria-description="Use the arrow keys to resize the panel." data-i18n-aria-description="led.resizeKeys"></button>
       <div class="led-selection" id="led-selection" aria-hidden="true" hidden>
         <span class="led-size-handle" data-x="-1" data-y="-1"></span>
         <span class="led-size-handle" data-x="0" data-y="-1"></span>
@@ -446,12 +447,12 @@ panelTemplate.innerHTML = String.raw`
         <span class="led-size-handle" data-x="1" data-y="1"></span>
       </div>
     </div>
-    <small class="led-help">Click the background for panel settings. Select an LED to configure it, drag to move it, or right-click for style actions.</small>
+    <small class="led-help" data-i18n="led.help">Click the background for panel settings. Select an LED to configure it, drag to move it, or right-click for style actions.</small>
   </div>
   <aside class="led-sidebar" id="led-sidebar" aria-labelledby="led-settings-title" hidden>
     <div class="led-sidebar-heading">
       <h2 id="led-settings-title">Panel settings</h2>
-      <button type="button" id="close-led-sidebar" aria-label="Close settings">
+      <button type="button" id="close-led-sidebar" aria-label="Close settings" data-i18n-aria-label="led.close">
         <!-- Tabler Icons x -->
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
           stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -461,46 +462,46 @@ panelTemplate.innerHTML = String.raw`
       </button>
     </div>
     <div class="led-panel-settings" id="led-panel-settings">
-      <label>Background image <input type="file" id="led-background" accept="image/*"></label>
-      <label>Background transparency
+      <label><span data-i18n="led.background">Background image</span> <input type="file" id="led-background" accept="image/*"></label>
+      <label><span data-i18n="led.backgroundTransparency">Background transparency</span>
         <input id="led-background-transparency" type="range" min="0" max="100" value="0" disabled>
       </label>
       <hr>
-      <label><input id="show-led-labels" type="checkbox" checked> Show LED labels and values</label>
+      <label><input id="show-led-labels" type="checkbox" checked> <span data-i18n="led.showLabels">Show LED labels and values</span></label>
       <hr>
-      <button type="button" id="show-leds" disabled>Unhide all LEDs</button>
+      <button type="button" id="show-leds" disabled data-i18n="led.unhide">Unhide all LEDs</button>
     </div>
     <div id="led-settings" hidden>
       <form aria-labelledby="led-settings-title">
         <div class="led-settings-fields">
-          <label for="led-shape">Shape</label>
+          <label for="led-shape" data-i18n="led.shape">Shape</label>
           <select id="led-shape" name="shape">
-            <option value="round">Round</option>
-            <option value="rectangular">Rectangular</option>
+            <option value="round" data-i18n="led.round">Round</option>
+            <option value="rectangular" data-i18n="led.rectangle">Rectangular</option>
           </select>
-          <label for="led-width">Width</label>
+          <label for="led-width" data-i18n="led.width">Width</label>
           <input id="led-width" name="width" type="number" min="1" max="1000" required>
-          <label for="led-height">Height</label>
+          <label for="led-height" data-i18n="led.height">Height</label>
           <input id="led-height" name="height" type="number" min="1" max="1000" required>
-          <label for="led-on-color">Light color</label>
+          <label for="led-on-color" data-i18n="led.onColor">Light color</label>
           <input id="led-on-color" name="onColor" type="color">
-          <label for="led-off-color">Off color</label>
+          <label for="led-off-color" data-i18n="led.offColor">Off color</label>
           <input id="led-off-color" name="offColor" type="color">
           <div class="led-transparency-control">
-            <label for="led-off-transparency">Off transparency</label>
+            <label for="led-off-transparency" data-i18n="led.offTransparency">Off transparency</label>
             <input id="led-off-transparency" name="offTransparency" type="range" min="0" max="100" value="0">
             <output name="offTransparencyValue" for="led-off-transparency" aria-hidden="true">0%</output>
           </div>
-          <label class="led-hide-option"><input type="checkbox" name="hideLed"> Hide LED</label>
+          <label class="led-hide-option"><input type="checkbox" name="hideLed"> <span data-i18n="led.hide">Hide LED</span></label>
         </div>
       </form>
     </div>
   </aside>
 </div>
-<div id="led-style-menu" popover="manual" role="group" aria-label="LED style">
-  <button type="button" id="copy-led-style">Copy style</button>
-  <button type="button" id="paste-led-style" disabled>Paste style</button>
-  <button type="button" id="reset-led-style">Reset style</button>
+<div id="led-style-menu" popover="manual" role="group" aria-label="LED style" data-i18n-aria-label="led.style">
+  <button type="button" id="copy-led-style" data-i18n="led.copyStyle">Copy style</button>
+  <button type="button" id="paste-led-style" disabled data-i18n="led.pasteStyle">Paste style</button>
+  <button type="button" id="reset-led-style" data-i18n="led.resetStyle">Reset style</button>
 </div>
 `;
 
@@ -537,7 +538,7 @@ function initializeLedPanel(root) {
     led.tabIndex = 0;
     led.setAttribute("role", "button");
     led.setAttribute("aria-pressed", "false");
-    led.setAttribute("aria-description", "Press Enter or Space to configure this LED, the arrow keys to move it, or Shift+F10 for style actions.");
+    led.setAttribute("aria-description", t("led.keys"));
     const positionBox = document.createElement("div");
     positionBox.className = "led-position";
     positionBox.style.setProperty("--column", i % 8 + 1);
@@ -568,10 +569,13 @@ function initializeLedPanel(root) {
   let ledResizeDrag;
   let ledSizeDrag;
 
-  /** Show a layout error, or clear and hide the alert if the message is empty. */
-  const showLedLayoutError = (message) => {
-    el.ledLayoutError.textContent = message;
-    el.ledLayoutError.hidden = !message;
+  let layoutErrorKey = "";
+
+  /** Show a layout error, or clear and hide the alert if the key is empty. */
+  const showLedLayoutError = (key) => {
+    layoutErrorKey = key;
+    el.ledLayoutError.textContent = key ? t(key) : "";
+    el.ledLayoutError.hidden = !key;
   };
 
   /** Capture a versioned layout, using the fallback for LEDs still on the default grid. */
@@ -595,7 +599,7 @@ function initializeLedPanel(root) {
     try {
       localStorage.setItem(ledLayoutStorageKey, JSON.stringify(getLedLayout(ledBackground)));
     } catch {
-      showLedLayoutError("Could not save the layout in browser storage. You can still save it as a JSON file.");
+      showLedLayoutError("led.storageSaveError");
     }
   };
 
@@ -621,6 +625,12 @@ function initializeLedPanel(root) {
   const settingsForm = el.ledSettings.querySelector("form");
   const fields = settingsForm.elements;
   let selectedLed;
+
+  function updateSettingsTitle() {
+    el.ledSettingsTitle.textContent = selectedLed
+      ? t("led.settings", { name: selectedLed.textContent })
+      : t("led.panelSettings");
+  }
 
   /** Align the resize handles to the selected lamp, hiding them if its LED is hidden or unselected. */
   const positionLedSelection = () => {
@@ -706,7 +716,7 @@ function initializeLedPanel(root) {
     selectedLed?.setAttribute("aria-pressed", "false");
     selectedLed = led;
     ledSelectionResizeObserver.disconnect();
-    el.ledSettingsTitle.textContent = led ? `${led.textContent} settings` : "Panel settings";
+    updateSettingsTitle();
     el.ledPanelSettings.hidden = Boolean(led);
     el.ledSettings.hidden = !led;
     if (led) {
@@ -817,7 +827,7 @@ function initializeLedPanel(root) {
     } catch {
       if (request === ledLayoutRequest) {
         el.ledBackground.value = "";
-        showLedLayoutError("Choose an image file the browser can open.");
+        showLedLayoutError("led.imageError");
       }
     }
   };
@@ -1139,7 +1149,7 @@ function initializeLedPanel(root) {
 
   /** Export the layout as JSON with a position for every output and the background embedded. */
   el.saveLedLayout.onclick = () => {
-    const filename = window.prompt("Save layout as", lastLedLayoutFilename)?.trim();
+    const filename = window.prompt(t("led.saveAs"), lastLedLayoutFilename)?.trim();
     if (!filename) return;
 
     const layout = getLedLayout(ledBackground?.url ?? null,
@@ -1240,7 +1250,7 @@ function initializeLedPanel(root) {
       saveLedLayoutToStorage();
     } catch {
       if (request === ledLayoutRequest) {
-        showLedLayoutError("Choose a valid LED layout JSON file.");
+        showLedLayoutError("led.importError");
       }
     }
   };
@@ -1248,7 +1258,7 @@ function initializeLedPanel(root) {
   /** Restore the default layout and clear browser storage after the user confirms. */
   el.clearLedLayout.onclick = () => {
     if (!window.confirm(
-      "Clearing the layout cannot be undone. Use “Save layout” to save your current layout first.\n\nClear the layout now?"
+      t("led.confirmClear")
     )) return;
 
     ++ledLayoutRequest;
@@ -1257,7 +1267,7 @@ function initializeLedPanel(root) {
     try {
       localStorage.removeItem(ledLayoutStorageKey);
     } catch {
-      showLedLayoutError("Could not clear the saved layout from browser storage.");
+      showLedLayoutError("led.storageClearError");
     }
   };
 
@@ -1279,7 +1289,7 @@ function initializeLedPanel(root) {
       if (request === ledLayoutRequest) setLedBackground(background);
     } catch {
       if (request === ledLayoutRequest) {
-        showLedLayoutError("Could not restore the saved LED layout from browser storage.");
+        showLedLayoutError("led.storageRestoreError");
       }
     }
   };
@@ -1326,8 +1336,15 @@ function initializeLedPanel(root) {
       leds.forEach((led, i) => {
         led.label = labels[i] || `OUT${i}`;
       });
-      if (selectedLed) el.ledSettingsTitle.textContent = `${selectedLed.textContent} settings`;
+      updateSettingsTitle();
       updateShowLeds();
+    },
+
+    localize() {
+      translate(root);
+      updateSettingsTitle();
+      showLedLayoutError(layoutErrorKey);
+      for (const led of leds) led.setAttribute("aria-description", t("led.keys"));
     },
 
     /** Render the supplied brightness and value pairs within the configured count. */
@@ -1349,6 +1366,11 @@ class RcLeds extends HTMLElement {
     const root = this.attachShadow({ mode: "open" });
     root.append(panelTemplate.content.cloneNode(true));
     this.#panel = initializeLedPanel(root);
+    this.localize();
+  }
+
+  localize() {
+    this.#panel.localize();
   }
 
   /** The number of LEDs displayed by the panel. */

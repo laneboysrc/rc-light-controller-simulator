@@ -1,4 +1,5 @@
 /** @file Switches simulator layouts and handles resizing the landscape columns. */
+import { t } from "./i18n.js";
 const layout = document.getElementById("simulator-layout");
 const toggle = document.getElementById("layout-toggle");
 const divider = document.getElementById("layout-divider");
@@ -10,14 +11,14 @@ let preferredLayout = "portrait";
 let ledShare = 50;
 let grabOffset = 0;
 
-function updateLayout() {
+export function updateLayout() {
   const landscape = landscapeAvailable.matches && preferredLayout === "landscape";
-  const action = landscape ? "Switch to portrait layout" : "Switch to landscape layout";
+  const action = t(landscape ? "layout.portrait" : "layout.landscape");
   layout.dataset.layout = landscape ? "landscape" : "portrait";
   toggle.dataset.layout = layout.dataset.layout;
   toggle.disabled = !landscapeAvailable.matches;
   toggle.setAttribute("aria-label", action);
-  toggle.title = toggle.disabled ? "Landscape layout requires a viewport at least 1024 px wide" : action;
+  toggle.title = toggle.disabled ? t("layout.minimumWidth") : action;
   divider.hidden = !landscape;
 }
 

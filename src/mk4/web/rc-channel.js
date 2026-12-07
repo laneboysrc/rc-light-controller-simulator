@@ -1,16 +1,17 @@
 /** @file Defines a simulator input channel with a fixed or selectable control type. */
+import { t } from "./i18n.js";
 
 /**
  * @typedef {"two-position"|"two-position-up-down"|"momentary"|"three-position"|"analog"|"multi-3"|"multi"} ChannelType
  */
 
-const modes = new Map([
-  ["two-position", "Two-position switch"],
-  ["two-position-up-down", "Two-position switch up/down"],
-  ["momentary", "Momentary"],
-  ["three-position", "Three-position switch"],
-  ["analog", "Analog"],
-]);
+const modes = [
+  "two-position",
+  "two-position-up-down",
+  "momentary",
+  "three-position",
+  "analog",
+];
 
 const template = document.createElement("template");
 template.innerHTML = `
@@ -179,7 +180,7 @@ class RcChannel extends HTMLElement {
    */
   get type() {
     const type = this.getAttribute("type");
-    return modes.has(type) || type === "multi" || type === "multi-3" ? type : "analog";
+    return modes.includes(type) || type === "multi" || type === "multi-3" ? type : "analog";
   }
 
   /**
@@ -210,10 +211,10 @@ class RcChannel extends HTMLElement {
     }
 
     const type = this.type;
-    const options = type === "multi" ? [...modes]
-      : type === "multi-3" ? [...modes].slice(0, 3) : [];
+    const options = type === "multi" ? modes
+      : type === "multi-3" ? modes.slice(0, 3) : [];
     this.#select.hidden = options.length === 0;
-    this.#select.replaceChildren(...options.map(([value, label]) => new Option(label, value)));
+    this.#select.replaceChildren(...options.map((value) => new Option(t(`channel.${value}`), value)));
     if (options.length) {
       const preferredMode = this.getAttribute("mode");
       this.#select.value = preferredMode;
@@ -233,15 +234,25 @@ class RcChannel extends HTMLElement {
     const analog = this.#mode === "analog";
     this.#slider.step = analog ? 1 : this.#mode === "three-position" ? 100 : 200;
     this.#slider.value = analog ? 0 : -100;
-    this.#button.textContent = analog ? "center" : "toggle";
+    this.#updateLabels();
+  }
+
+  /** Translate the existing mode options without changing the selected mode or value. */
+  localize() {
+    for (const option of this.#select.options) {
+      option.textContent = t(`channel.${option.value}`);
+    }
     this.#updateLabels();
   }
 
   /** Synchronize the visible label and accessible control names. */
   #updateLabels() {
-    this.#label.textContent = this.name;
-    this.#select.setAttribute("aria-label", this.name ? `${this.name} mode` : "Mode");
-    this.#button.setAttribute("aria-label", `${this.#button.textContent} ${this.name}`.trim());
+    const name = this.dataset.nameKey ? t(this.dataset.nameKey) : this.name;
+    const action = this.#mode === "analog" ? "channel.center" : "channel.toggle";
+    this.#label.textContent = name;
+    this.#select.setAttribute("aria-label", t(name ? "channel.modeNamed" : "channel.mode", { name }));
+    this.#button.textContent = t(action);
+    this.#button.setAttribute("aria-label", t(name ? `${action}Named` : action, { name }));
   }
 
   /**

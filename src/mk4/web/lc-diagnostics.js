@@ -1,4 +1,5 @@
 /** @file Displays a bounded history of timestamped light controller diagnostics. */
+import { translate } from "./i18n.js";
 const defaultMaxLines = 20;
 const diagnosticsTemplate = document.createElement("template");
 diagnosticsTemplate.innerHTML = `
@@ -53,8 +54,8 @@ diagnosticsTemplate.innerHTML = `
 </style>
 <section aria-labelledby="diagnostics-heading">
   <div class="heading">
-    <h2 id="diagnostics-heading">Light controller diagnostics</h2>
-    <small>(newest on top)</small>
+    <h2 id="diagnostics-heading" data-i18n="diagnostics.title">Light controller diagnostics</h2>
+    <small data-i18n="diagnostics.order">(newest on top)</small>
   </div>
   <pre></pre>
 </section>
@@ -71,7 +72,12 @@ class LcDiagnostics extends HTMLElement {
     super();
     const root = this.attachShadow({ mode: "open" });
     root.append(diagnosticsTemplate.content.cloneNode(true));
+    this.localize();
     this.#output = root.querySelector("pre");
+  }
+
+  localize() {
+    translate(this.shadowRoot);
   }
 
   /** Maximum number of complete diagnostic lines to retain and show. */
