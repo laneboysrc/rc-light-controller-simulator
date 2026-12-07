@@ -9,13 +9,30 @@ from .config_parser import ConfigParser
 from .mcu import MCU
 
 
-def _print_firmware_version(firmware: bytes) -> None:
+def _read_firmware_config(firmware: bytes) -> dict | None:
+    structure = "LIGHT_CONTROLLER_CONFIG_T"
     try:
-        version = ConfigParser(firmware).get("LIGHT_CONTROLLER_CONFIG_T", "firmware_version")
+        parser = ConfigParser(firmware)
+        version = parser.get(structure, "firmware_version")
     except (KeyError, ValueError, OSError):
         print("Firmware version unavailable", flush=True)
-    else:
-        print(f"Firmware version: {version}", flush=True)
+        return None
+
+    print(f"Firmware version: {version}", flush=True)
+    try:
+        config = {name: parser.get(structure, name) for name in (
+            "mode", "aux_type", "aux_function", "aux2_type", "aux2_function",
+            "aux3_type", "aux3_function", "aux_channel_offset",
+        )}
+        config["flags"] = {
+            "slave_output": parser.get(structure, ("flags", "slave_output")),
+        }
+        config["flags2"] = {
+            "servo_output_enabled": parser.get(structure, ("flags2", "servo_output_enabled")),
+        }
+    except (KeyError, ValueError, OSError):
+        return None
+    return config
 
 
 class Simulation:
@@ -27,7 +44,7 @@ class Simulation:
         self.measured_speed = 0.0
         self._stop = False
         self._build(firmware)
-        _print_firmware_version(firmware)
+        self._firmware_config = _read_firmware_config(firmware)
         self.thread = threading.Thread(
             target=self._loop, name="sim", daemon=True)
 
@@ -49,7 +66,7 @@ class Simulation:
     def load_firmware(self, firmware: bytes) -> None:
         with self.lock:
             self._restart(firmware, **self.board.inputs())
-            _print_firmware_version(firmware)
+            self._firmware_config = _read_firmware_config(firmware)
 
     def _restart(self, firmware: bytes, **inputs) -> None:
         console_seq = self.board.console_seq
@@ -92,6 +109,7 @@ class Simulation:
     def snapshot(self) -> dict:
         with self.lock:
             s = self.board.snapshot()
+            s["firmware_config"] = self._firmware_config
         s["measured_speed"] = round(self.measured_speed, 2)
         return s
 

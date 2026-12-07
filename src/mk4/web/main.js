@@ -27,6 +27,7 @@ el.diagnostics = document.querySelector("lc-diagnostics");
 let pendingPost = Promise.resolve();
 let lastChannelPost = -Infinity;
 let firmwareStatus;
+// The first snapshot after connecting includes firmware_config, just like later updates.
 let latestSnapshot;
 
 function renderFirmwareStatus() {
