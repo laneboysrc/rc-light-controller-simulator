@@ -21,52 +21,68 @@
     <button type="button" id="load-firmware">Load firmware</button>
     <input type="file" id="firmware-file" accept=".bin,.hex" hidden>
     <button type="button" id="reset">Reset</button>
+    <button type="button" id="layout-toggle" aria-controls="simulator-layout"
+      aria-label="Switch to landscape layout" title="Landscape layout requires a viewport at least 1024 px wide" disabled>
+      <!-- Tabler Icons: layout-columns and layout-rows -->
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12"/>
+        <path class="layout-columns-icon" d="M12 4v16"/>
+        <path class="layout-rows-icon" d="M4 12h16"/>
+      </svg>
+    </button>
     <p id="firmware-status" role="status"></p>
   </header>
 
-  <main>
-    <rc-leds class="card wide" led-count="17"
+  <main id="simulator-layout" data-layout="portrait">
+    <rc-leds id="led-panel" class="card wide" led-count="17"
       led-labels="OUT0 OUT1 OUT2 OUT3 OUT4 OUT5 OUT6 OUT7 OUT8 OUT9 OUT10 OUT11 OUT12 OUT13 OUT14 OUT15 OUT15S">
       <span slot="heading">LED outputs</span>
     </rc-leds>
 
-    <div class="card-stack">
-      <rc-channel id="steering" name="Steering" type="analog"></rc-channel>
-      <rc-channel id="throttle" name="Throttle" type="analog"></rc-channel>
-      <rc-channel id="aux0" name="AUX" type="multi"></rc-channel>
+    <div id="layout-divider" role="separator" aria-label="LED panel width"
+      aria-orientation="vertical" aria-controls="led-panel" aria-valuemin="35" aria-valuemax="65"
+      aria-valuenow="50" tabindex="0" hidden></div>
 
-      <div class="card-stack" id="extended-aux" hidden>
-        <rc-channel id="aux1" name="AUX2" type="multi" mode="analog"></rc-channel>
-        <rc-channel id="aux2" name="AUX3" type="multi" mode="analog"></rc-channel>
-      </div>
-      <div class="card-stack" id="ibus-aux" hidden>
-        <rc-channel name="AUX4" type="analog"></rc-channel>
-        <rc-channel name="AUX5" type="analog"></rc-channel>
-        <rc-channel name="AUX6" type="analog"></rc-channel>
-      </div>
-    </div>
+    <div id="control-cards">
+      <div class="card-stack">
+        <rc-channel id="steering" name="Steering" type="analog"></rc-channel>
+        <rc-channel id="throttle" name="Throttle" type="analog"></rc-channel>
+        <rc-channel id="aux0" name="AUX" type="multi"></rc-channel>
 
-    <div class="card-stack">
-      <rc-servo></rc-servo>
-
-      <section class="card expert-settings">
-        <h2>Expert settings</h2>
-        <div class="input-settings">
-          <label><input type="checkbox" id="initializing" autocomplete="off" checked> Startup</label>
-          <label><input type="checkbox" id="no_signal"> Simulate no signal</label>
-          <label for="protocol">Communication protocol:
-            <select id="protocol" autocomplete="off">
-              <option value="automatic">Automatic</option>
-              <option value="3-channel">3-channel</option>
-              <option value="5-channel">5-channel</option>
-              <option value="ibus">i-Bus</option>
-            </select>
-          </label>
+        <div class="card-stack" id="extended-aux" hidden>
+          <rc-channel id="aux1" name="AUX2" type="multi" mode="analog"></rc-channel>
+          <rc-channel id="aux2" name="AUX3" type="multi" mode="analog"></rc-channel>
         </div>
-      </section>
-    </div>
+        <div class="card-stack" id="ibus-aux" hidden>
+          <rc-channel name="AUX4" type="analog"></rc-channel>
+          <rc-channel name="AUX5" type="analog"></rc-channel>
+          <rc-channel name="AUX6" type="analog"></rc-channel>
+        </div>
+      </div>
 
-    <lc-diagnostics class="wide"></lc-diagnostics>
+      <div class="card-stack">
+        <rc-servo></rc-servo>
+
+        <section class="card expert-settings">
+          <h2>Expert settings</h2>
+          <div class="input-settings">
+            <label><input type="checkbox" id="initializing" autocomplete="off" checked> Startup</label>
+            <label><input type="checkbox" id="no_signal"> Simulate no signal</label>
+            <label for="protocol">Communication protocol:
+              <select id="protocol" autocomplete="off">
+                <option value="automatic">Automatic</option>
+                <option value="3-channel">3-channel</option>
+                <option value="5-channel">5-channel</option>
+                <option value="ibus">i-Bus</option>
+              </select>
+            </label>
+          </div>
+        </section>
+      </div>
+
+      <lc-diagnostics class="wide"></lc-diagnostics>
+    </div>
   </main>
   <script type="module" src="./main.js"></script>
 </body>

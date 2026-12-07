@@ -3,6 +3,7 @@ import "./rc-leds.js";
 import "./rc-channel.js";
 import "./rc-servo.js";
 import "./lc-diagnostics.js";
+import "./layout.js";
 
 const el = {};
 el.simSpeed = document.getElementById("sim-speed");

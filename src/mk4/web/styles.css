@@ -186,3 +186,68 @@ button.on {
 .pin.out b {
   color: var(--acc);
 }
+
+#layout-toggle {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+}
+
+#layout-toggle:disabled {
+  opacity: 0.5;
+  cursor: default;
+  border-color: var(--line);
+}
+
+#layout-toggle:not([data-layout="landscape"]) .layout-rows-icon,
+#layout-toggle[data-layout="landscape"] .layout-columns-icon {
+  display: none;
+}
+
+#control-cards {
+  display: contents;
+}
+
+main[data-layout="landscape"] {
+  --divider-width: 20px;
+  grid-template-columns: calc((100% - var(--divider-width)) * var(--led-share, 0.5))
+    var(--divider-width) minmax(0, 1fr);
+  gap: 0;
+  max-width: none;
+}
+
+main[data-layout="landscape"] #led-panel {
+  grid-column: 1;
+}
+
+main[data-layout="landscape"] #control-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+#layout-divider {
+  align-self: stretch;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+#layout-divider::before {
+  content: "";
+  display: block;
+  width: 2px;
+  height: 100%;
+  margin: auto;
+  border-radius: 2px;
+  background: var(--mute);
+  opacity: 0.35;
+}
+
+#layout-divider:hover::before,
+#layout-divider:focus-visible::before,
+#layout-divider:active::before {
+  width: 4px;
+  background: var(--acc);
+  opacity: 1;
+}

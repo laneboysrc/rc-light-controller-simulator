@@ -102,6 +102,7 @@ panelTemplate.innerHTML = String.raw`
 <style>
   :host {
     display: block;
+    container-type: inline-size;
   }
 
   :host([hidden]) {
@@ -192,7 +193,7 @@ panelTemplate.innerHTML = String.raw`
     border-color: var(--acc);
   }
 
-  @media (max-width: 660px) {
+  @container (max-width: 612px) {
     .led-workspace {
       display: block;
     }
