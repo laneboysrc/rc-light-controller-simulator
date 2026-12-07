@@ -33,6 +33,8 @@ export default {
   "firmware.load": "Firmware laden",
   "firmware.loaded": "{filename} wurde geladen.",
   "firmware.loading": "{filename} wird geladen …",
+  "firmware.modeUnknown": "Firmware-Modus {mode}",
+  "firmware.modeUnsupported": "{mode} wird nicht unterstützt.",
   "layout.landscape": "Zum Querformat wechseln",
   "layout.minimumWidth": "Das Querformat benötigt eine Fensterbreite von mindestens 1024 px",
   "layout.portrait": "Zum Hochformat wechseln",

@@ -31,10 +31,16 @@
 }
 
 body {
+  --layout-gutter: 14px;
+  --layout-max-width: 1300px;
   margin: 0;
   background: var(--bg);
   color: var(--fg);
   font-family: system-ui, sans-serif;
+}
+
+body:has(> main[data-layout="landscape"]) {
+  --layout-max-width: 100%;
 }
 
 header {
@@ -75,13 +81,26 @@ header h1 {
 
 #firmware-status {
   flex-basis: 100%;
+}
+
+#firmware-status,
+#firmware-mode-warning {
   margin: 0;
   color: #000;
   overflow-wrap: anywhere;
 }
 
-#firmware-status:empty {
+#firmware-status:empty,
+#firmware-mode-warning:empty {
   position: absolute;
+}
+
+#firmware-mode-warning:not(:empty) {
+  margin: 10px max(var(--layout-gutter), calc((100% - var(--layout-max-width)) / 2 + var(--layout-gutter))) 0;
+  padding: 10px;
+  border-inline-start: 4px solid #8a4600;
+  background: #fff3cd;
+  font-weight: 700;
 }
 
 .sim-speed {
@@ -102,8 +121,8 @@ main {
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 14px;
-  padding: 14px;
-  max-width: 1300px;
+  padding: var(--layout-gutter);
+  max-width: var(--layout-max-width);
   margin: auto;
 }
 
@@ -230,7 +249,6 @@ main[data-layout="landscape"] {
     clamp(var(--min-controls-width), var(--controls-width, 480px),
       (100% - var(--divider-width)) * 0.65);
   gap: 0;
-  max-width: none;
 }
 
 main[data-layout="landscape"] #led-panel {

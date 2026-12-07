@@ -33,6 +33,8 @@ export default {
   "firmware.load": "Load firmware",
   "firmware.loaded": "Loaded {filename}.",
   "firmware.loading": "Loading {filename}…",
+  "firmware.modeUnknown": "Firmware mode {mode}",
+  "firmware.modeUnsupported": "{mode} is not supported.",
   "layout.landscape": "Switch to landscape layout",
   "layout.minimumWidth": "Landscape layout requires a viewport at least 1024 px wide",
   "layout.portrait": "Switch to portrait layout",

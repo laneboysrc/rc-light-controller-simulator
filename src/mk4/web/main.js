@@ -12,6 +12,7 @@ el.cpuStatus = document.getElementById("cpu-status");
 el.loadFirmware = document.getElementById("load-firmware");
 el.firmwareFile = document.getElementById("firmware-file");
 el.firmwareStatus = document.getElementById("firmware-status");
+el.firmwareModeWarning = document.getElementById("firmware-mode-warning");
 el.reset = document.getElementById("reset");
 el.leds = document.querySelector("rc-leds");
 el.steering = document.getElementById("steering");
@@ -29,6 +30,27 @@ let lastChannelPost = -Infinity;
 let firmwareStatus;
 // The first snapshot after connecting includes firmware_config, just like later updates.
 let latestSnapshot;
+
+// MASTER_MODE_T values from config_v2.json.
+const supportedFirmwareModes = new Set([1, 4]); // MASTER_WITH_UART_READER, STAND_ALONE
+const unsupportedFirmwareModeNames = new Map([
+  [0, "Servo reader"],
+  [2, "CPPM"],
+  [3, "Slave"],
+  [5, "i-Bus"],
+  [6, "S.Bus"],
+]);
+
+function renderFirmwareModeWarning(mode) {
+  let warning = "";
+  if (mode != null && !supportedFirmwareModes.has(mode)) {
+    const name = unsupportedFirmwareModeNames.get(mode) ?? t("firmware.modeUnknown", { mode });
+    warning = t("firmware.modeUnsupported", { mode: name });
+  }
+  if (el.firmwareModeWarning.textContent !== warning) {
+    el.firmwareModeWarning.textContent = warning;
+  }
+}
 
 function renderFirmwareStatus() {
   if (!firmwareStatus) return;
@@ -189,8 +211,9 @@ el.reset.onclick = () => {
 // EventSource reconnects automatically if the simulator snapshot stream drops.
 const eventSource = new EventSource("/events");
 
-/** Refresh the CPU and LED readouts from a snapshot. */
+/** Refresh the firmware warning, CPU status, and LED readouts from a snapshot. */
 function renderReadouts(s) {
+  renderFirmwareModeWarning(s.firmware_config?.mode);
   el.cpuStatus.textContent = s.fault || t("app.elapsed", { time: formatNumber(s.t_ms / 1000, 4) });
   el.simSpeed.classList.toggle("in-range", s.measured_speed >= 0.9 && s.measured_speed <= 1.0);
   el.simSpeed.title = t("app.speed", { speed: formatNumber(s.measured_speed, 2) });
