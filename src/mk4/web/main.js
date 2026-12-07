@@ -1,6 +1,7 @@
 /** @file Connects the simulator's browser controls and displays to its HTTP and event endpoints. */
 import "./rc-leds.js";
 import "./rc-channel.js";
+import "./rc-servo.js";
 import "./lc-diagnostics.js";
 
 const el = {};
@@ -18,9 +19,7 @@ el.initializing = document.getElementById("initializing");
 el.no_signal = document.getElementById("no_signal");
 el.extendedAux = document.getElementById("extended-aux");
 el.ibusAux = document.getElementById("ibus-aux");
-el.servo = document.getElementById("servo");
-el.servoArm = document.getElementById("servo-arm");
-el.servo_us = document.getElementById("servo_us");
+el.servo = document.querySelector("rc-servo");
 el.diagnostics = document.querySelector("lc-diagnostics");
 
 let pendingPost = Promise.resolve();
@@ -175,44 +174,6 @@ el.reset.onclick = () => {
  */
 const eventSource = new EventSource("/events");
 
-const reduceServoMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const servoDegreesPerMs = 60 / 75;
-let armAngle = 0;
-let targetAngle = 0;
-let lastArmFrame = null;
-
-/**
- * Advance the servo arm toward its target, or snap to it when reduced motion is enabled.
- * @param {DOMHighResTimeStamp} now Animation frame timestamp in milliseconds.
- */
-function moveServoArm(now) {
-  const distance = targetAngle - armAngle;
-  const step = servoDegreesPerMs * Math.max(0, now - lastArmFrame);
-  armAngle = reduceServoMotion.matches || Math.abs(distance) <= step
-    ? targetAngle : armAngle + Math.sign(distance) * step;
-  el.servoArm.setAttribute("transform", `rotate(${armAngle})`);
-  lastArmFrame = null;
-  if (armAngle !== targetAngle) {
-    lastArmFrame = now;
-    requestAnimationFrame(moveServoArm);
-  }
-}
-
-/**
- * Set the target from a servo pulse, leaving the arm in place when the pulse is absent.
- * @param {number} pulseUs Pulse width in microseconds. A nonpositive value indicates no pulse.
- */
-function setServoPulse(pulseUs) {
-  // With no pulse the shaft rests at its current angle.
-  targetAngle = pulseUs > 0
-    ? (Math.max(900, Math.min(2100, pulseUs)) - 1500) / 10
-    : armAngle;
-  if (lastArmFrame === null && armAngle !== targetAngle) {
-    lastArmFrame = performance.now();
-    requestAnimationFrame(moveServoArm);
-  }
-}
-
 /**
  * Render a simulator snapshot and add any new diagnostic output.
  * @param {MessageEvent<string>} e Server-sent event containing a JSON snapshot.
@@ -225,10 +186,7 @@ eventSource.onmessage = (e) => {
 
   el.leds.update([...s.led, Number(s.out15s)], [...s.dc, s.out15s ? "On" : "Off"]);
 
-  const servoPercent = (s.servo_us - 1000) / 10;
-  el.servo.style.left = Math.max(0, Math.min(100, servoPercent)) + "%";
-  el.servo_us.textContent = s.servo_us;
-  setServoPulse(s.servo_us);
+  el.servo.update(s.servo_us);
 
   if (s.console) {
     el.diagnostics.appendChunk(s.console);
