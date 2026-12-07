@@ -85,6 +85,7 @@ class RcLed extends HTMLElement {
    * @param {number|string} value Dot correction value or switched output label.
    */
   update(brightness, value) {
+    // A fractional exponent boosts the visibility of low nonzero brightness levels.
     const glow = Math.pow(brightness, 0.6);
     this.#lamp.classList.toggle("lit", brightness > 0);
     this.#lamp.style.background =
@@ -506,7 +507,7 @@ panelTemplate.innerHTML = String.raw`
 `;
 
 /**
- * Create the panel's output elements, wire up its controls, and start restoring the saved layout.
+ * Wire the panel controls. The returned methods configure outputs and restore the layout on connection.
  * @param {ShadowRoot} root Shadow root containing the panel template.
  * @returns {object} Lifecycle and rendering methods for the panel.
  */
@@ -549,6 +550,7 @@ function initializeLedPanel(root) {
   };
 
   const ledLayoutStorageKey = "mk4.ledLayout";
+  // Missing entries use the default grid position or style.
   const ledPositions = new Map();
   const ledSettings = new Map();
   const defaultLedSettings = {
@@ -561,6 +563,7 @@ function initializeLedPanel(root) {
     hidden: false,
   };
   let ledBackground = null;
+  // Imports, background loads, and clears supersede earlier asynchronous layout work.
   let ledLayoutRequest = 0;
   let ledLayoutRestore;
   let hasRestoredLayout = false;
@@ -626,6 +629,7 @@ function initializeLedPanel(root) {
   const fields = settingsForm.elements;
   let selectedLed;
 
+  /** Use the selected output's label as the title when editing a single LED. */
   function updateSettingsTitle() {
     el.ledSettingsTitle.textContent = selectedLed
       ? t("led.settings", { name: selectedLed.textContent })
@@ -684,6 +688,7 @@ function initializeLedPanel(root) {
       width: fields.width.validity.valid ? fields.width.valueAsNumber : current.width,
       height: fields.height.validity.valid ? fields.height.valueAsNumber : current.height,
       onColor: fields.onColor.value,
+      // Preserve a theme-dependent off color until the user explicitly picks a color.
       offColor: event.target === fields.offColor ? fields.offColor.value : current.offColor,
       offTransparency: fields.offTransparency.valueAsNumber,
       hidden: fields.hideLed.checked,
@@ -1340,6 +1345,7 @@ function initializeLedPanel(root) {
       updateShowLeds();
     },
 
+    /** Refresh panel text and accessible LED instructions in the active language. */
     localize() {
       translate(root);
       updateSettingsTitle();
@@ -1369,6 +1375,7 @@ class RcLeds extends HTMLElement {
     this.localize();
   }
 
+  /** Refresh localized panel text without reloading the layout. */
   localize() {
     this.#panel.localize();
   }

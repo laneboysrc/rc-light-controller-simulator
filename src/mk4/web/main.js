@@ -35,6 +35,7 @@ function renderFirmwareStatus() {
   el.firmwareStatus.textContent = t(key, values);
 }
 
+/** Keep the message key and values so a language change can render the current status again. */
 function showFirmwareStatus(key, values) {
   firmwareStatus = { key, values };
   renderFirmwareStatus();
@@ -122,6 +123,7 @@ const scheduleSliderSend = async () => {
 
   // Read the slider values only when the next request can be sent.
   while (sliderUpdatePending) {
+    // If another request was queued while waiting, wait for the new end of the queue.
     const request = pendingPost;
     await request;
     if (request !== pendingPost) continue;
@@ -183,22 +185,22 @@ el.reset.onclick = () => {
   scheduleInitializationEnd();
 };
 
-/* Opens a persistent connection to /events using Server-Sent Events
- * (SSE). The es object lets JavaScript listen for messages pushed by
- * the server, and it automatically reconnects if the connection drops.
- */
+// EventSource reconnects automatically if the simulator snapshot stream drops.
 const eventSource = new EventSource("/events");
 
+/** Refresh the CPU and LED readouts from a snapshot. */
 function renderReadouts(s) {
   el.cpuStatus.textContent = s.fault || t("app.elapsed", { time: formatNumber(s.t_ms / 1000, 4) });
   el.simSpeed.classList.toggle("in-range", s.measured_speed >= 0.9 && s.measured_speed <= 1.0);
   el.simSpeed.title = t("app.speed", { speed: formatNumber(s.measured_speed, 2) });
 
+  // Append OUT15S as a switched output after the dimmable channels.
   el.leds.update([...s.led, Number(s.out15s)], [...s.dc, t(s.out15s ? "led.on" : "led.off")]);
 }
 
 const languageSelector = document.getElementById("language");
 
+/** Refresh page text, component labels, and readouts derived from the latest snapshot. */
 function updateLanguage() {
   document.documentElement.lang = language;
   languageSelector.value = language;

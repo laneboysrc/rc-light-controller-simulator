@@ -6,6 +6,7 @@ const catalogs = { en, de };
 const storageKey = "mk4.language";
 const supported = (language) => Object.hasOwn(catalogs, language);
 
+/** Use the saved language first, then browser preferences by base language, then English. */
 function preferredLanguage() {
   try {
     const saved = localStorage.getItem(storageKey);
@@ -20,6 +21,7 @@ function preferredLanguage() {
 export let language = preferredLanguage();
 const numberFormats = new Map();
 
+/** Apply a supported language, invalidate cached number formats, and persist the choice when possible. */
 export function setLanguage(next) {
   if (!supported(next)) return;
   language = next;
@@ -31,12 +33,14 @@ export function setLanguage(next) {
   }
 }
 
+/** Resolve a message through the active catalog and English fallback, then substitute named placeholders. */
 export function t(key, values = {}) {
   const message = catalogs[language][key] ?? en[key] ?? key;
   return message.replace(/\{(\w+)\}/g, (placeholder, name) =>
     Object.hasOwn(values, name) ? values[name] : placeholder);
 }
 
+/** Format a readout with a fixed number of fractional digits and no digit grouping. */
 export function formatNumber(value, digits = 0) {
   if (!numberFormats.has(digits)) {
     numberFormats.set(digits, new Intl.NumberFormat(language, {
@@ -48,6 +52,7 @@ export function formatNumber(value, digits = 0) {
   return numberFormats.get(digits).format(value);
 }
 
+/** Translate marked descendants in a document or a single shadow root. */
 export function translate(root) {
   for (const element of root.querySelectorAll("[data-i18n]")) {
     const message = t(element.dataset.i18n);

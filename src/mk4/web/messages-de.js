@@ -1,3 +1,4 @@
+/** @file German UI messages keyed to the English catalog. Keep placeholder names unchanged in translation. */
 export default {
   "app.elapsed": "{time} s",
   "app.language": "Sprache",

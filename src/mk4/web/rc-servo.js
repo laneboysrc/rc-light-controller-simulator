@@ -1,6 +1,7 @@
 /** @file Displays a servo pulse and animates the output arm. */
 import { translate } from "./i18n.js";
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+// Model a servo rated at 75 milliseconds per 60 degrees of travel.
 const degreesPerMs = 60 / 75;
 
 const template = document.createElement("template");
@@ -128,6 +129,7 @@ class RcServo extends HTMLElement {
     this.#arm = root.getElementById("servo-arm");
   }
 
+  /** Refresh the heading in the component's shadow root. */
   localize() {
     translate(this.shadowRoot);
   }
@@ -137,6 +139,7 @@ class RcServo extends HTMLElement {
    * @param {number} pulseUs Pulse width in microseconds. A nonpositive value indicates no pulse.
    */
   update(pulseUs) {
+    // The position marker uses the nominal 1000–2000 µs range. The arm models extended travel.
     const percent = (pulseUs - 1000) / 10;
     this.#marker.style.left = Math.max(0, Math.min(100, percent)) + "%";
     this.#readout.textContent = pulseUs;
@@ -145,6 +148,7 @@ class RcServo extends HTMLElement {
     this.#targetAngle = pulseUs > 0
       ? (Math.max(900, Math.min(2100, pulseUs)) - 1500) / 10
       : this.#armAngle;
+    // An active animation reads the latest target on its next frame.
     if (this.#lastArmFrame === null && this.#armAngle !== this.#targetAngle) {
       this.#lastArmFrame = performance.now();
       requestAnimationFrame(this.#moveArm);

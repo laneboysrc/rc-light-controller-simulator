@@ -134,6 +134,7 @@ class RcChannel extends HTMLElement {
         case "analog":
           this.#setValue(0);
           break;
+          // Step through center on the way to either end and reverse direction at the ends.
         case "three-position":
           this.#setValue(this.value + this.#direction * 100);
           if (Math.abs(this.value) === 100) this.#direction *= -1;
@@ -280,6 +281,7 @@ class RcChannel extends HTMLElement {
     control.onpointerdown = (event) => {
       if (this.#mode !== "momentary" || event.button !== 0 || this.#pointer !== null) return;
       this.#pointer = event.pointerId;
+      // Keep receiving release events if the pointer leaves the control.
       control.setPointerCapture(this.#pointer);
       if (control === this.#button) this.#setValue(100);
     };

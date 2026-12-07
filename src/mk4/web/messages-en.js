@@ -1,3 +1,4 @@
+/** @file English UI messages and fallback catalog. Keep named placeholders in sync across locales. */
 export default {
   "app.elapsed": "{time} s",
   "app.language": "Language",

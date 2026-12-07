@@ -76,6 +76,7 @@ class LcDiagnostics extends HTMLElement {
     this.#output = root.querySelector("pre");
   }
 
+  /** Refresh the headings in the shadow root while preserving the log. */
   localize() {
     translate(this.shadowRoot);
   }
@@ -104,6 +105,7 @@ class LcDiagnostics extends HTMLElement {
     this.#tail = lines.pop();
     if (lines.length === 0) return;
 
+    // All complete lines delivered in this chunk share its receipt time.
     const timestamp = new Date().toISOString();
     for (const line of lines) {
       if (line.trim()) {
@@ -120,6 +122,7 @@ class LcDiagnostics extends HTMLElement {
     this.#output.textContent = "";
   }
 
+  /** Trim the oldest entries before updating the display. */
   #render() {
     this.#entries.splice(this.maxLines);
     this.#output.textContent = this.#entries.join("\n");
