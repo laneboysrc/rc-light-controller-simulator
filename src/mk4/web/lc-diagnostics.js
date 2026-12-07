@@ -26,7 +26,7 @@ diagnosticsTemplate.innerHTML = `
   h2 {
     margin: 0;
     color: #000;
-    font-size: 22px;
+    font-size: var(--h2-size, 1.375rem);
   }
 
   small {

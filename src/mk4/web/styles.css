@@ -8,6 +8,7 @@
   --acc: #2563eb;
   --led-off: #d6d9e0;
   --bad: #c62828;
+  --h2-size: 1.375rem;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -82,6 +83,7 @@ header h1 {
 main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  align-items: start;
   gap: 14px;
   padding: 14px;
   max-width: 1300px;
@@ -94,6 +96,15 @@ main {
   }
 }
 
+.card-stack {
+  display: grid;
+  gap: 14px;
+}
+
+.card-stack[hidden] {
+  display: none;
+}
+
 .card {
   background: var(--card);
   border-radius: 10px;
@@ -103,7 +114,45 @@ main {
 .card h2 {
   display: inline-block;
   margin: 0 0 10px;
-  font-size: 1.2em;
+  font-size: var(--h2-size);
+}
+
+.stick-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.stick-heading h2 {
+  margin: 0;
+}
+
+.stick-heading button {
+  padding: 0 2px;
+  border-radius: 2px;
+  background: var(--bg);
+}
+
+.aux-card .stick-heading {
+  gap: 4px;
+}
+
+.aux-card h2 {
+  margin-right: auto;
+}
+
+.aux-card select {
+  min-width: 0;
+  font: inherit;
+}
+
+.stick-card input[type=range] {
+  display: block;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--acc);
 }
 
 .wide {

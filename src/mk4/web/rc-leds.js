@@ -115,7 +115,7 @@ panelTemplate.innerHTML = String.raw`
   h2 {
     display: inline-block;
     margin: 0 0 10px;
-    font-size: 1.2em;
+    font-size: var(--h2-size, 1.375rem);
   }
 
   button {
