@@ -30,6 +30,10 @@ el.servoArm = document.getElementById("servo-arm");
 el.servo_us = document.getElementById("servo_us");
 el.console = document.getElementById("console");
 
+const maxDiagnosticsEntries = 20;
+const diagnosticsEntries = [];
+let diagnosticsTail = "";
+
 let pendingPost = Promise.resolve();
 let lastChannelPost = -Infinity;
 
@@ -197,6 +201,8 @@ el.center.onclick = () => {
 /** Reset the simulator and its controls, then restart the receiver initialization timer. */
 el.reset.onclick = () => {
   sliderUpdatePending = false;
+  diagnosticsEntries.length = 0;
+  diagnosticsTail = "";
   el.console.textContent = "";
   centerSticks(allSticks);
   setCh3(false);
@@ -251,7 +257,24 @@ function setServoPulse(pulseUs) {
 }
 
 /**
- * Render a simulator snapshot and keep the console scrolled to the bottom if it was already there.
+ * Add complete diagnostic lines from a UART chunk and retain any unfinished line.
+ * @param {string} chunk Text received since the previous event.
+ */
+function updateDiagnostics(chunk) {
+  const lines = (diagnosticsTail + chunk).split(/\r?\n/);
+  diagnosticsTail = lines.pop();
+  const timestamp = new Date().toISOString();
+  for (const line of lines) {
+    if (line.trim()) {
+      diagnosticsEntries.unshift(`${timestamp} ${line}`);
+    }
+  }
+  diagnosticsEntries.splice(maxDiagnosticsEntries);
+  el.console.textContent = diagnosticsEntries.join("\n");
+}
+
+/**
+ * Render a simulator snapshot and add any new diagnostic output.
  * @param {MessageEvent<string>} e Server-sent event containing a JSON snapshot.
  */
 eventSource.onmessage = (e) => {
@@ -268,11 +291,6 @@ eventSource.onmessage = (e) => {
   setServoPulse(s.servo_us);
 
   if (s.console) {
-    const c = el.console;
-    const atEnd = c.scrollTop + c.clientHeight >= c.scrollHeight - 8;
-    c.textContent += s.console;
-    if (atEnd) {
-      c.scrollTop = c.scrollHeight;
-    }
+    updateDiagnostics(s.console);
   }
 };

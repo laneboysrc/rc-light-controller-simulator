@@ -81,11 +81,17 @@ header h1 {
 
 main {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   padding: 14px;
   max-width: 1300px;
   margin: auto;
+}
+
+@media (min-width: 682px) {
+  main {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .card {
@@ -150,16 +156,45 @@ button.on {
   border-color: var(--acc);
 }
 
-pre {
+.diagnostics {
+  background: #ffeda5;
+  color: #6a6a6a;
+  font-family: Arial, sans-serif;
+}
+
+.diagnostics-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 10px;
+}
+
+.diagnostics-heading h2 {
   margin: 0;
-  height: 230px;
-  overflow: auto;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 8px;
-  font: 12px/1.35 ui-monospace, monospace;
+  color: #000;
+  font-size: 22px;
+}
+
+.diagnostics-heading small {
+  font-size: 12px;
+}
+
+.diagnostics pre {
+  margin: 0;
+  font: 13px/1.25 monospace;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-color-scheme: dark) {
+  .diagnostics {
+    background: var(--card);
+    color: var(--mute);
+  }
+
+  .diagnostics-heading h2 {
+    color: var(--fg);
+  }
 }
 
 .pin {
