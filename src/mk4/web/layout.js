@@ -8,7 +8,6 @@ const controls = document.getElementById("control-cards");
 const landscapeAvailable = matchMedia("(min-width: 1024px)");
 
 let preferredLayout = matchMedia("(width > 1024px)").matches ? "landscape" : "portrait";
-let ledShare;
 let grabOffset = 0;
 
 export function updateLayout() {
@@ -20,14 +19,25 @@ export function updateLayout() {
   toggle.setAttribute("aria-label", action);
   toggle.title = toggle.disabled ? t("layout.minimumWidth") : action;
   divider.hidden = !landscape;
+  updateDividerValue();
 }
 
-function setLedShare(share) {
-  const min = Number(divider.getAttribute("aria-valuemin"));
-  const max = Number(divider.getAttribute("aria-valuemax"));
-  ledShare = Math.min(max, Math.max(min, share));
-  layout.style.setProperty("--led-share", ledShare / 100);
-  divider.setAttribute("aria-valuenow", Math.round(ledShare));
+function columnWidth() {
+  return leds.getBoundingClientRect().width + controls.getBoundingClientRect().width;
+}
+
+function updateDividerValue() {
+  if (divider.hidden) return;
+  const width = columnWidth();
+  const minimum = parseFloat(getComputedStyle(layout).getPropertyValue("--min-controls-width"));
+  divider.setAttribute("aria-valuemax", Math.round(100 * (1 - minimum / width)));
+  divider.setAttribute("aria-valuenow", Math.round(100 * leds.getBoundingClientRect().width / width));
+}
+
+function setControlsWidth(width) {
+  layout.style.setProperty("--controls-width", `${width}px`);
+  layout.style.setProperty("--controls-width", `${controls.getBoundingClientRect().width}px`);
+  updateDividerValue();
 }
 
 toggle.addEventListener("click", () => {
@@ -35,8 +45,8 @@ toggle.addEventListener("click", () => {
   updateLayout();
 });
 landscapeAvailable.addEventListener("change", updateLayout);
-setLedShare(Number(divider.getAttribute("aria-valuemax")));
 updateLayout();
+new ResizeObserver(updateDividerValue).observe(layout);
 
 divider.addEventListener("pointerdown", (event) => {
   if (!event.isPrimary || event.button !== 0) return;
@@ -47,16 +57,17 @@ divider.addEventListener("pointerdown", (event) => {
 divider.addEventListener("pointermove", (event) => {
   if (divider.hidden || !divider.hasPointerCapture(event.pointerId)) return;
   const left = leds.getBoundingClientRect();
-  const availableWidth = left.width + controls.getBoundingClientRect().width;
-  setLedShare((event.clientX - left.left - grabOffset) * 100 / availableWidth);
+  setControlsWidth(columnWidth() - (event.clientX - left.left - grabOffset));
 });
 
 divider.addEventListener("keydown", (event) => {
+  const width = columnWidth();
+  const current = controls.getBoundingClientRect().width;
   switch (event.key) {
-    case "ArrowLeft": setLedShare(ledShare - 2); break;
-    case "ArrowRight": setLedShare(ledShare + 2); break;
-    case "Home": setLedShare(Number(divider.getAttribute("aria-valuemin"))); break;
-    case "End": setLedShare(Number(divider.getAttribute("aria-valuemax"))); break;
+    case "ArrowLeft": setControlsWidth(current + width * 0.02); break;
+    case "ArrowRight": setControlsWidth(current - width * 0.02); break;
+    case "Home": setControlsWidth(width); break;
+    case "End": setControlsWidth(0); break;
     default: return;
   }
   event.preventDefault();
