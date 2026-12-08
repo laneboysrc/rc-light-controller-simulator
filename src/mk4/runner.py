@@ -71,14 +71,13 @@ class Simulation:
     def load_firmware(self, firmware: bytes) -> None:
         with self.lock:
             config = _read_firmware_config(firmware)
-            self._restart(firmware, config, **self.board.inputs())
+            self._restart(firmware, config)
             self._firmware_config = config
             self._firmware_revision += 1
 
-    def _restart(self, firmware: bytes, config: dict | None, **inputs) -> None:
+    def _restart(self, firmware: bytes, config: dict | None) -> None:
         console_seq = self.board.console_seq
         self._build(firmware, config)
-        self.board.set_inputs(**inputs)
         # Keep the console cursor valid for existing event streams.
         self.board.console_seq = console_seq
         self.measured_speed = 0.0

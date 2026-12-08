@@ -111,8 +111,6 @@ el.firmwareFile.onchange = async () => {
       const { error } = await response.json();
       throw new Error(error || `HTTP ${response.status}`);
     }
-    el.protocol.value = "automatic";
-    el.protocol.onchange();
     showFirmwareStatus("firmware.loaded", { filename: file.name });
   } catch (error) {
     showFirmwareStatus("firmware.failed", { filename: file.name, detail: error.message });
@@ -260,19 +258,24 @@ const scheduleInitializationEnd = () => {
 
 window.addEventListener("load", scheduleInitializationEnd, { once: true });
 
+/** Restore the receiver's startup controls and restart the one-second timer. */
+const restartReceiverStartup = () => {
+  el.no_signal.checked = false;
+  el.initializing.checked = true;
+  el.protocol.value = "automatic";
+  scheduleInitializationEnd();
+};
+
 /** Reset the simulator and its controls, then restart the receiver initialization timer. */
 el.reset.onclick = () => {
   sliderUpdatePending = false;
   el.diagnostics.clear();
   for (const channel of channels) channel.reset();
   applyFirmwareAuxModes(latestSnapshot?.firmware_config);
-  el.no_signal.checked = false;
-  el.initializing.checked = true;
-  el.protocol.value = "automatic";
+  restartReceiverStartup();
   updateReceiverControls();
   post("/api/control", { action: "reset" });
   sendChannels();
-  scheduleInitializationEnd();
 };
 
 // EventSource reconnects automatically if the simulator snapshot stream drops.
@@ -324,12 +327,15 @@ updateLanguage();
  */
 eventSource.onmessage = (e) => {
   const s = JSON.parse(e.data);
-  const firmwareLoaded = !latestSnapshot || s.firmware_revision !== latestSnapshot.firmware_revision;
+  const firmwareChanged = s.firmware_revision !== (latestSnapshot?.firmware_revision ?? 0);
+  const refreshFirmware = !latestSnapshot || firmwareChanged;
   latestSnapshot = s;
-  if (firmwareLoaded) {
+  if (refreshFirmware) {
     el.leds.setAttribute("active-led-count", s.firmware_config?.flags?.slave_output ? 33 : 17);
     applyFirmwareAuxModes(s.firmware_config);
+    for (const channel of channels) channel.reset();
     applyFirmwareAuxFunctions(s.firmware_config);
+    if (firmwareChanged) restartReceiverStartup();
     updateReceiverControls();
     sendChannels();
   }
