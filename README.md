@@ -55,11 +55,15 @@ is available.
 In the browser, click **Load firmware** and select a raw binary (`.bin`) or
 Intel HEX (`.hex`) file to switch images.
 
-Click on the white background in the LED outputs panel to load a background
+Click an empty area of the LED outputs panel to load a background
 image, for example a top-down view of the vehicle you are building.
 
 Click on an LED to modify its shape, size or color. Drag LEDs to change their
 position.
+
+To hide an LED, click it and check **Hide LED** in its settings. To show all
+hidden LEDs again, click an empty area of the LED outputs panel and select
+**Unhide all LEDs** in **Panel settings**.
 
 Save a layout (background image and LED settings) to load it at a later time.
 
