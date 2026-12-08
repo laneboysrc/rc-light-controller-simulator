@@ -32,6 +32,7 @@ def _read_firmware_config(firmware: bytes) -> dict | None:
         config["flags2"] = {
             "multi_aux": parser.get(structure, ("flags2", "multi_aux")),
             "servo_output_enabled": parser.get(structure, ("flags2", "servo_output_enabled")),
+            "uart_diagnostics_enabled": parser.get(structure, ("flags2", "uart_diagnostics_enabled")),
         }
     except (KeyError, ValueError, OSError):
         return None

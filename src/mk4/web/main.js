@@ -300,6 +300,7 @@ eventSource.onmessage = (e) => {
   el.servo.hidden = !s.firmware_config?.flags2?.servo_output_enabled;
   el.servo.update(s.servo_us);
 
+  el.diagnostics.hidden = !s.firmware_config?.flags2?.uart_diagnostics_enabled;
   if (s.console) {
     el.diagnostics.appendChunk(s.console);
   }
