@@ -61,7 +61,12 @@ header h1 {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-inline-end: auto;
   font-variant-numeric: tabular-nums;
+}
+
+.configurator-link {
+  color: #000;
 }
 
 .header-controls {
@@ -71,13 +76,6 @@ header h1 {
   align-items: center;
   justify-content: flex-end;
   gap: 12px;
-}
-
-.header-subtitle {
-  margin-inline-end: auto;
-  font-size: 1.125rem;
-  font-weight: 700;
-  line-height: 1.2;
 }
 
 #firmware-status {

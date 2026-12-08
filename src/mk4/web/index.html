@@ -14,15 +14,18 @@
     <h1>
       <span data-i18n="app.title">RC Light Controller Simulator</span>
     </h1>
-    <div class="header-status">
-      <span class="sim-speed" id="sim-speed" role="img" title="0× real time"></span>
-      <span>CPU: <span id="cpu-status">0.0 s</span></span>
-    </div>
+    <a class="configurator-link" href="https://laneboysrc.github.io/rc-light-controller/index.html#sim"
+      target="_blank" rel="noopener" data-i18n="app.openConfigurator"
+      aria-label="Open Configurator in a new tab or window"
+      data-i18n-aria-label="app.openConfiguratorLabel">Open Configurator ↗</a>
     <button type="button" id="load-firmware" data-i18n="firmware.load">Load firmware</button>
     <input type="file" id="firmware-file" accept=".bin,.hex" hidden>
     <button type="button" id="reset" data-i18n="app.reset">Reset</button>
     <div class="header-controls">
-      <span class="header-subtitle" data-i18n="app.subtitle">Master / Pre-Processor input</span>
+      <div class="header-status">
+        <span class="sim-speed" id="sim-speed" role="img" title="0× real time"></span>
+        <span>CPU: <span id="cpu-status">0.0 s</span></span>
+      </div>
       <select id="hardware" autocomplete="off" aria-label="Hardware" data-i18n-aria-label="app.hardware" disabled>
         <option value="mk4">Mk4/Mk4P</option>
         <option value="mk4s">Mk4S</option>
