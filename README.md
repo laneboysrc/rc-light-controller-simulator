@@ -1,60 +1,78 @@
-# RC light controller simulator
+# LANE Boys RC light controller Mk4 simulator
 
-Runs the **original, unmodified `firmware.bin`** of the LANE Boys RC light controller
-(NXP LPC824 + TI TLC5940) on an emulated ARM Cortex-M0+ ([Unicorn](https://www.unicorn-engine.org/)),
-with the UI in your web browser. Master mode supports Pre-Processor and i-Bus input.
+Run the original Mk4 firmware and interact with the controller in your web browser.
+See [Theory of operation](THEORY_OF_OPERATION.md) for the emulation model, receiver
+protocols, and limitations.
 
-## Run
+## Install uv
 
-```sh
-uv run mk4    # opens http://127.0.0.1:8080/
+### Windows
+
+Run this in PowerShell. If WinGet is unavailable, use the PowerShell installer
+in the [official uv installation guide](https://docs.astral.sh/uv/getting-started/installation/).
+
+```powershell
+winget install --id=astral-sh.uv -e
 ```
 
-Options: `--firmware PATH` (default `./firmware.bin` or `../firmware.bin`), `--port`,
-`--ram-seed N` (power-on SRAM seed; the firmware seeds its PRNG from SRAM), `--no-browser`,
+### macOS
 
-In the browser, click **Load firmware** and select a raw binary (`.bin`) or Intel HEX
-(`.hex`) file. The simulator restarts with that image, and **Reset** restarts it again
-with the same image. Restarting the server loads the startup firmware.
+If you have Homebrew, run this in Terminal.
 
-## What is simulated
+```sh
+brew install uv
+```
 
-| Block | Model |
-|---|---|
-| Core | Unicorn Cortex-M0 (M-class). NVIC, SysTick (1 kHz from the 12 MHz FRO), SCB and exception entry/return are done in Python (`cpu.py`): the context is saved in a private frame and restored by a tiny Thumb return stub in ROM, so Unicorn's own exception model isn't needed and cycle counts stay exact (1 instruction = 1 cycle). |
-| SYSCON / IOCON / SWM / FMC | Register storage; SWM pin assignments decoded (LPC82x layout); `DEVICE_ID` = LPC824 (0x8241); USART baud derived from UARTCLKDIV/FRG. |
-| GPIO | Full port 0 (byte/word pin regs, SET/CLR/NOT, DIR*), pin-change events. |
-| USART0 | Async RX with wire-speed pacing + single holding register + overrun flag, RXRDY IRQ (IRQ3); TX goes to the debug console. |
-| SPI0 | Master; frames go to the TLC5940, SSEL0 (PIO0_3) is the XLAT latch. |
-| SCT | Direct capture timestamps and interrupts for the three-channel servo reader. The servo pulse on `OUT` is read from `MATCHREL1_H` (µs). |
-| TLC5940 | 96-bit frames latch dot-correction (brightness = DC/63); 192-bit frames would latch grayscale. |
-| OUT15S | Switched LED output. On when the LPC824 drives GPIO9 high. |
-| Boot ROM | IAP entry stubs (always `CMD_SUCCESS`, nothing is written to flash). |
+You can also use the standalone installer shown below.
 
-Pre-Processor frame (decoded from the firmware parser at `0x1D34`): `0x87, ST, TH, FLAGS[, AUX, AUX2, AUX3]`,
-values are int8 −100…100; FLAGS bit0 = CH3, bit3 = 5-channel frame, bit4 = "init" bit; 115200 8N1, 20 ms cadence.
+### Linux
 
-The **Automatic** protocol setting injects SCT capture events for steering, throttle
-and AUX in `MASTER_WITH_SERVO_READER` mode with multi-AUX disabled. The firmware
-receives a set of servo pulses every 20 ms, with input values from −100 to 100
-mapped to pulse widths from 1000 to 2000 µs. Select **Servo reader** in
-**Expert settings** to choose this protocol manually.
-Automatic selects i-Bus for firmware in `MASTER_WITH_IBUS_READER` mode and S.Bus
-in `MASTER_WITH_SBUS_READER` mode.
-For firmware in `MASTER_WITH_UART_READER` mode, **Automatic** sends 5-channel
-Pre-Processor frames and shows AUX2 and AUX3 only when the firmware has multi-AUX
-enabled. The manual **3-channel** and **5-channel** settings send the selected
-Pre-Processor frame format. With servo-reader firmware loaded, these two settings
-stop receiver input.
-The **i-Bus** and **S.Bus** settings select those protocols explicitly.
-For either protocol, steering and throttle use CH1 and CH2.
-AUX through AUX6 start at CH3 plus the firmware's `aux_channel_offset`.
+Run the standalone installer in a terminal.
 
-## Limitations
+```sh
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
 
-* Outside the SCT capture model: GPIO pulse routing, CPPM and multi-AUX servo capture, and SCT output waveforms.
-* Other unmodelled peripherals and functions: I2C, ADC, DMA, MRT, WKT, watchdog, flash programming via IAP.
-* UART TX and SPI complete instantly (TXRDY always set); real hardware would take wire time.
-* Which LED output is which light function depends on the configuration embedded in the firmware image. The UI shows TLC outputs OUT0–OUT15 and the switched OUT15S output.
-* VPRG/BLANK/GSCLK are never driven by the firmware, so the TLC5940 model assumes full-scale grayscale.
+Open a new terminal after installation and run `uv --version` to check that uv
+is available.
 
+## Run the simulator
+
+1. Clone or download this repository. If you download an archive, extract it.
+2. Open a terminal in the repository directory containing `pyproject.toml` and
+   run the following command.
+
+   ```sh
+   uv run mk4
+   ```
+
+   On the first run, uv sets up the project environment and installs its
+   dependencies. It can download a compatible Python if needed (Python 3.10
+   or later).
+3. The simulator starts with the included `firmware.bin` and opens
+   <http://127.0.0.1:8080/> in your browser. Open that address manually if the
+   browser does not launch.
+
+In the browser, click **Load firmware** and select a raw binary (`.bin`) or
+Intel HEX (`.hex`) file to switch images. **Reset** restarts the simulation with
+the currently loaded image. Restarting the server loads the startup firmware
+again. Press Ctrl+C in the terminal to stop the server.
+
+## Command-line options
+
+Pass options after `mk4`. For example, to start with a custom firmware image on
+port 8081, run the following command.
+
+```sh
+uv run mk4 --firmware "my-firmware.hex" --port 8081
+```
+
+| Option | Effect |
+| --- | --- |
+| `--firmware PATH` | Load a raw binary or Intel HEX file at startup. By default, the simulator looks for `firmware.bin` and then `firmware.hex` in each directory it searches, starting with the current directory and its parent. |
+| `--host HOST` | Set the address the web server listens on. The default is `127.0.0.1` (local access only). |
+| `--port PORT` | Set the web server port. The default is `8080`. |
+| `--ram-seed N` | Use an integer seed for reproducible power-on RAM contents. The firmware uses those contents to seed its random number generator. The default is a random seed. |
+| `--no-browser` | Start the server without automatically opening a browser. Open the simulator URL manually. |
+| `-v`, `--verbose` | Enable debug logging in the terminal. |
+| `-h`, `--help` | Show command-line help and exit. |
