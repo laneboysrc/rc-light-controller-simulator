@@ -101,7 +101,7 @@ def make_server(sim: Simulation, host: str, port: int) -> ThreadingHTTPServer:
             for k in ("ch3", "initializing", "no_signal"):
                 if k in d:
                     upd[k] = bool(d[k])
-            if d.get("protocol") in ("automatic", "3-channel", "5-channel", "ibus"):
+            if d.get("protocol") in ("automatic", "3-channel", "5-channel", "ibus", "sbus"):
                 upd["protocol"] = d["protocol"]
             if isinstance(d.get("aux"), list) and len(d["aux"]) in (3, 6):
                 upd["aux"] = [self._clamp(x) for x in d["aux"]]

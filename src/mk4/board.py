@@ -13,7 +13,9 @@ PIN_NAMES = {PIN_SCK: "SCLK", PIN_XLAT: "XLAT", PIN_SIN: "SIN", PIN_RX: "ST/Rx",
 SYNC = 0x87
 MASTER_WITH_UART_READER = 1
 MASTER_WITH_IBUS_READER = 5
+MASTER_WITH_SBUS_READER = 6
 IBUS_CHANNEL_COUNT = 14
+SBUS_CHANNEL_COUNT = 16
 SLAVE_LED_COUNT = 16
 
 
@@ -102,6 +104,21 @@ def encode_ibus(steering: int, throttle: int, aux: list[int], aux_channel_offset
     return frame + (0xFFFF - sum(frame)).to_bytes(2, "little")
 
 
+def encode_sbus(steering: int, throttle: int, aux: list[int], aux_channel_offset: int) -> bytes:
+    """Encode a 25-byte S.Bus servo frame from values in the range -100..100."""
+    channels = [0] * SBUS_CHANNEL_COUNT
+    channels[0], channels[1] = steering, throttle
+    for index, value in zip(range(2 + aux_channel_offset, SBUS_CHANNEL_COUNT), aux):
+        channels[index] = value
+
+    # The firmware decodes raw values as (5 * raw // 8) + 880 microseconds.
+    payload = 0
+    for index, value in enumerate(channels):
+        raw = 992 + 8 * value
+        payload |= raw << (11 * index)
+    return b"\x0f" + payload.to_bytes(22, "little") + b"\x00\x00"
+
+
 class Board:
     def __init__(self, mcu: MCU, firmware_config: dict | None = None):
         self.mcu = mcu
@@ -164,12 +181,17 @@ class Board:
             mode = self.firmware_config.get("mode")
             if mode == MASTER_WITH_IBUS_READER:
                 protocol = "ibus"
+            elif mode == MASTER_WITH_SBUS_READER:
+                protocol = "sbus"
             elif mode == MASTER_WITH_UART_READER:
                 protocol = "5-channel"
 
         if protocol == "ibus":
             offset = self.firmware_config.get("aux_channel_offset", 0)
             frame = encode_ibus(self.steering, self.throttle, self.aux, offset)
+        elif protocol == "sbus":
+            offset = self.firmware_config.get("aux_channel_offset", 0)
+            frame = encode_sbus(self.steering, self.throttle, self.aux, offset)
         elif protocol in ("3-channel", "5-channel"):
             aux = tuple(self.aux[:3]) if protocol == "5-channel" else None
             frame = encode_preprocessor(int(self.steering), int(self.throttle), self.ch3, self.initializing, aux)
@@ -177,6 +199,13 @@ class Board:
             return
 
         period = int(self.mcu.main_clock * self.frame_period_ms / 1000)
+        if protocol == "sbus":
+            # Pace decoded USART bytes as 100000 baud, 8E2. Skip missed frames
+            # so the firmware always sees an idle gap before the next header.
+            self.mcu.usart0.feed(frame, char_cycles=self.mcu.main_clock * 12 / 100_000)
+            self._next_frame_cycle = self.mcu.cycles + period
+            return
+
         while self.mcu.cycles >= self._next_frame_cycle:
             self.mcu.usart0.feed(frame)
             self._next_frame_cycle = max(self._next_frame_cycle + period, self.mcu.cycles - period)

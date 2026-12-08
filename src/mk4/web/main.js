@@ -21,7 +21,7 @@ el.protocol = document.getElementById("protocol");
 el.initializing = document.getElementById("initializing");
 el.no_signal = document.getElementById("no_signal");
 el.extendedAux = document.getElementById("extended-aux");
-el.ibusAux = document.getElementById("ibus-aux");
+el.serialAux = document.getElementById("serial-aux");
 el.servo = document.querySelector("rc-servo");
 el.diagnostics = document.querySelector("lc-diagnostics");
 
@@ -34,12 +34,12 @@ let latestSnapshot;
 // MASTER_MODE_T values from config_v2.json.
 const uartReaderMode = 1; // MASTER_WITH_UART_READER
 const ibusReaderMode = 5; // MASTER_WITH_IBUS_READER
-const supportedFirmwareModes = new Set([uartReaderMode, 4, ibusReaderMode]); // STAND_ALONE is 4.
+const sbusReaderMode = 6; // MASTER_WITH_SBUS_READER
+const supportedFirmwareModes = new Set([uartReaderMode, 4, ibusReaderMode, sbusReaderMode]); // STAND_ALONE is 4.
 const unsupportedFirmwareModeNames = new Map([
   [0, "Servo reader"],
   [2, "CPPM"],
   [3, "Slave"],
-  [6, "S.Bus"],
 ]);
 
 function renderFirmwareModeWarning(mode) {
@@ -120,7 +120,7 @@ el.firmwareFile.onchange = async () => {
 
 const auxChannels = [
   ...["aux0", "aux1", "aux2"].map((id) => document.getElementById(id)),
-  ...el.ibusAux.querySelectorAll("rc-channel"),
+  ...el.serialAux.querySelectorAll("rc-channel"),
 ];
 const channels = [el.steering, el.throttle, ...auxChannels];
 
@@ -199,9 +199,10 @@ const updateChannelVisibility = () => {
   const config = latestSnapshot?.firmware_config;
   const automaticMultiAux = protocol === "automatic"
     && config?.mode === uartReaderMode && config.flags2?.multi_aux;
-  const usesIbus = protocol === "ibus" || (protocol === "automatic" && config?.mode === ibusReaderMode);
-  el.extendedAux.hidden = !(automaticMultiAux || protocol === "5-channel" || usesIbus);
-  el.ibusAux.hidden = !usesIbus;
+  const usesSerialAux = protocol === "ibus" || protocol === "sbus"
+    || (protocol === "automatic" && (config?.mode === ibusReaderMode || config?.mode === sbusReaderMode));
+  el.extendedAux.hidden = !(automaticMultiAux || protocol === "5-channel" || usesSerialAux);
+  el.serialAux.hidden = !usesSerialAux;
 };
 
 el.protocol.value = "automatic";

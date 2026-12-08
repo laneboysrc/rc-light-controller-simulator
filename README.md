@@ -34,12 +34,14 @@ with the same image. Restarting the server loads the startup firmware.
 Pre-Processor frame (decoded from the firmware parser at `0x1D34`): `0x87, ST, TH, FLAGS[, AUX, AUX2, AUX3]`,
 values are int8 −100…100; FLAGS bit0 = CH3, bit3 = 5-channel frame, bit4 = "init" bit; 115200 8N1, 20 ms cadence.
 
-The **Automatic** protocol setting selects i-Bus for firmware in `MASTER_WITH_IBUS_READER` mode.
+The **Automatic** protocol setting selects i-Bus for firmware in `MASTER_WITH_IBUS_READER`
+mode and S.Bus in `MASTER_WITH_SBUS_READER` mode.
 For firmware in `MASTER_WITH_UART_READER` mode, **Automatic** sends 5-channel
 Pre-Processor frames and shows AUX2 and AUX3 only when the firmware has multi-AUX
 enabled. The manual **3-channel** and **5-channel** settings send the selected
 Pre-Processor frame format.
-The **i-Bus** setting selects it explicitly. Steering and throttle use CH1 and CH2.
+The **i-Bus** and **S.Bus** settings select those protocols explicitly.
+For either protocol, steering and throttle use CH1 and CH2.
 AUX through AUX6 start at CH3 plus the firmware's `aux_channel_offset`.
 
 ## Limitations

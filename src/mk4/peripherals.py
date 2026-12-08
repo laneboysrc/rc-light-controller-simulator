@@ -252,7 +252,7 @@ class Usart(Peripheral):
         self.stat_flags = 0            # latched error/status bits (W1C)
         self.rxdat = 0
         self.rxrdy = False
-        self.rx_queue: deque[int] = deque()
+        self.rx_queue: deque[tuple[float, int, float | None]] = deque()
         self.rx_next_cycle = 0.0
         self.rx_ready_at = 0.0
         self.tx_sink: Callable[[int], None] = lambda b: None
@@ -270,11 +270,11 @@ class Usart(Peripheral):
         pclk = self.mcu.syscon.usart_pclk()
         return pclk / ((self.osr + 1) * (self.brg + 1))
 
-    def feed(self, data: bytes) -> None:
+    def feed(self, data: bytes, *, char_cycles: float | None = None) -> None:
         start = max(self.mcu.cycles, self.rx_next_cycle)
-        step = self.char_cycles()
+        step = self.char_cycles() if char_cycles is None else char_cycles
         for b in data:
-            self.rx_queue.append((start, b))
+            self.rx_queue.append((start, b, char_cycles))
             start += step
         self.rx_next_cycle = start
 
@@ -297,10 +297,10 @@ class Usart(Peripheral):
         # one holding register: deliver at most one character per tick and keep
         # slices short while characters are in flight so the ISR can keep up
         if self.rx_queue and self.enabled:
-            t, b = self.rx_queue[0]
+            t, b, char_cycles = self.rx_queue[0]
             now = self.mcu.cycles
             if t <= now and now >= self.rx_ready_at:
-                self.rx_ready_at = now + self.char_cycles()   # wire pacing
+                self.rx_ready_at = now + (self.char_cycles() if char_cycles is None else char_cycles)
                 self.rx_queue.popleft()
                 if self.rxrdy:
                     self.stat_flags |= 1 << 8        # OVERRUNINT
