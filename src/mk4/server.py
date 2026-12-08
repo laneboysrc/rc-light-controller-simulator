@@ -55,7 +55,12 @@ def make_server(sim: Simulation, host: str, port: int) -> ThreadingHTTPServer:
             if self.path == "/api/input":
                 return self._send(200, json.dumps(self._input(data)).encode())
             if self.path == "/api/control":
-                return self._send(200, json.dumps(self._control(data)).encode())
+                if not isinstance(data, dict):
+                    return self._send(400, b'{"error":"Expected a control object."}')
+                try:
+                    return self._send(200, json.dumps(self._control(data)).encode())
+                except ValueError as e:
+                    return self._send(400, json.dumps({"error": str(e)}).encode())
             self._send(404, b"{}")
 
         def _load_firmware(self):
@@ -115,6 +120,8 @@ def make_server(sim: Simulation, host: str, port: int) -> ThreadingHTTPServer:
             a = d.get("action")
             if a == "reset":
                 sim.reset()
+            elif a == "hardware":
+                sim.select_hardware(d.get("hardware"), restore=d.get("restore") is True)
             return {"ok": True}
 
         def _events(self):

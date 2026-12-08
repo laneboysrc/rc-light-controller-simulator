@@ -15,7 +15,7 @@ class MCU:
     main_clock = 12_000_000          # FRO 12 MHz, no PLL
 
     def __init__(self, firmware: bytes, ram_seed: int | None = None,
-                 trace: bool = False):
+                 trace: bool = False, *, gpio14_level: int = 1):
         self.pages: dict[int, P.Peripheral] = {}
         self.periphs: list[P.Peripheral] = []
         self._warned: set[int] = set()
@@ -47,6 +47,7 @@ class MCU:
         ram = bytes(self.cpu.uc.mem_read(0x1000_0000, 0x10)) and (
             os.urandom(8192) if ram_seed is None else _prng_bytes(ram_seed, 8192))
         self.cpu.fill_ram(ram)
+        self.gpio.set_external(14, gpio14_level)
         self.cpu.reset()
 
     # ------------------------------------------------------------------ bus

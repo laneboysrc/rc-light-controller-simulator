@@ -14,6 +14,7 @@ el.firmwareFile = document.getElementById("firmware-file");
 el.firmwareStatus = document.getElementById("firmware-status");
 el.firmwareModeWarning = document.getElementById("firmware-mode-warning");
 el.reset = document.getElementById("reset");
+el.hardware = document.getElementById("hardware");
 el.leds = document.querySelector("rc-leds");
 el.steering = document.getElementById("steering");
 el.throttle = document.getElementById("throttle");
@@ -30,6 +31,7 @@ let lastChannelPost = -Infinity;
 let firmwareStatus;
 // The first snapshot after connecting includes firmware_config, just like later updates.
 let latestSnapshot;
+const hardwareStorageKey = "rc-simulator-hardware";
 
 // MASTER_MODE_T values from config_v2.json.
 const servoReaderMode = 0; // MASTER_WITH_SERVO_READER
@@ -266,17 +268,66 @@ const restartReceiverStartup = () => {
   scheduleInitializationEnd();
 };
 
-/** Reset the simulator and its controls, then restart the receiver initialization timer. */
-el.reset.onclick = () => {
+/** Reset the simulator controls and restart the receiver initialization timer. */
+function resetSimulator(control) {
   sliderUpdatePending = false;
   el.diagnostics.clear();
   for (const channel of channels) channel.reset();
   applyFirmwareAuxModes(latestSnapshot?.firmware_config);
   restartReceiverStartup();
   updateReceiverControls();
-  post("/api/control", { action: "reset" });
+  const request = post("/api/control", control);
   sendChannels();
-};
+  return request;
+}
+
+el.reset.onclick = () => resetSimulator({ action: "reset" });
+
+function saveHardware(hardware) {
+  try {
+    localStorage.setItem(hardwareStorageKey, hardware);
+  } catch {
+    // The selection still applies if browser storage is unavailable.
+  }
+}
+
+async function selectHardware(hardware, restore = false) {
+  el.hardware.disabled = true;
+  try {
+    const response = await resetSimulator({ action: "hardware", hardware, restore });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    if (!restore) saveHardware(hardware);
+  } catch {
+    el.hardware.value = latestSnapshot.hardware;
+    showFirmwareStatus("app.hardwareFailed");
+  } finally {
+    el.hardware.disabled = false;
+  }
+}
+
+el.hardware.onchange = () => selectHardware(el.hardware.value);
+
+function restoreHardware(s) {
+  el.hardware.value = s.hardware;
+  if (s.hardware_override) {
+    saveHardware(s.hardware);
+    el.hardware.disabled = false;
+    return;
+  }
+
+  let saved;
+  try {
+    saved = localStorage.getItem(hardwareStorageKey);
+  } catch {
+    // Use the server selection if browser storage is unavailable.
+  }
+  if ((saved === "mk4" || saved === "mk4s") && saved !== s.hardware) {
+    el.hardware.value = saved;
+    selectHardware(saved, true);
+  } else {
+    el.hardware.disabled = false;
+  }
+}
 
 // EventSource reconnects automatically if the simulator snapshot stream drops.
 const eventSource = new EventSource("/events");
@@ -288,10 +339,14 @@ function renderReadouts(s) {
   el.simSpeed.classList.toggle("in-range", s.measured_speed >= 0.9 && s.measured_speed <= 1.0);
   el.simSpeed.title = t("app.speed", { speed: formatNumber(s.measured_speed, 2) });
 
-  el.leds.update(
-    [...s.led, Number(s.out15s), ...(s.slave?.led ?? [])],
-    [...s.dc, t(s.out15s ? "led.on" : "led.off"), ...(s.slave?.dc ?? [])],
-  );
+  if (s.hardware === "mk4s") {
+    el.leds.update(s.led, s.led.map((level) => t(level ? "led.on" : "led.off")));
+  } else {
+    el.leds.update(
+      [...s.led, Number(s.out15s), ...(s.slave?.led ?? [])],
+      [...s.dc, t(s.out15s ? "led.on" : "led.off"), ...(s.slave?.dc ?? [])],
+    );
+  }
 }
 
 const languageSelector = document.getElementById("language");
@@ -327,11 +382,17 @@ updateLanguage();
  */
 eventSource.onmessage = (e) => {
   const s = JSON.parse(e.data);
+  const firstSnapshot = !latestSnapshot;
+  const hardwareChanged = s.hardware !== latestSnapshot?.hardware;
   const firmwareChanged = s.firmware_revision !== (latestSnapshot?.firmware_revision ?? 0);
-  const refreshFirmware = !latestSnapshot || firmwareChanged;
+  const refreshFirmware = firstSnapshot || firmwareChanged;
   latestSnapshot = s;
+  if (hardwareChanged || refreshFirmware) {
+    const count = s.hardware === "mk4s" ? s.led.length : s.slave ? 33 : 17;
+    el.leds.setAttribute("active-led-count", count);
+  }
+  if (!el.hardware.disabled) el.hardware.value = s.hardware;
   if (refreshFirmware) {
-    el.leds.setAttribute("active-led-count", s.firmware_config?.flags?.slave_output ? 33 : 17);
     applyFirmwareAuxModes(s.firmware_config);
     for (const channel of channels) channel.reset();
     applyFirmwareAuxFunctions(s.firmware_config);
@@ -339,6 +400,7 @@ eventSource.onmessage = (e) => {
     updateReceiverControls();
     sendChannels();
   }
+  if (firstSnapshot) restoreHardware(s);
   renderReadouts(s);
 
   el.servo.hidden = !s.firmware_config?.flags2?.servo_output_enabled;

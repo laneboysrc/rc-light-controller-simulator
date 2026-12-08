@@ -22,7 +22,11 @@
     <input type="file" id="firmware-file" accept=".bin,.hex" hidden>
     <button type="button" id="reset" data-i18n="app.reset">Reset</button>
     <div class="header-controls">
-      <span class="header-subtitle" data-i18n="app.subtitle">Mk4 - Master / Pre-Processor input</span>
+      <span class="header-subtitle" data-i18n="app.subtitle">Master / Pre-Processor input</span>
+      <select id="hardware" autocomplete="off" aria-label="Hardware" data-i18n-aria-label="app.hardware" disabled>
+        <option value="mk4">Mk4/Mk4P</option>
+        <option value="mk4s">Mk4S</option>
+      </select>
       <select id="language" autocomplete="off" aria-label="Language" data-i18n-aria-label="app.language">
         <option value="en" lang="en">English</option>
         <option value="de" lang="de">Deutsch</option>

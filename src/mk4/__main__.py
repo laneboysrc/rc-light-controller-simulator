@@ -46,6 +46,8 @@ def main() -> None:
                     help="path to firmware image, raw binary or Intel HEX, auto-detected "
                          "(default: ./firmware.bin|hex or ../firmware.bin|hex)")
     ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--hardware", type=str.lower, choices=("mk4", "mk4p", "mk4s"),
+                    help="startup hardware, overriding the browser preference (default: Mk4/Mk4P)")
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--ram-seed", type=int, default=None,
                     help="seed for the power-on SRAM contents (the firmware seeds its PRNG from SRAM); "
@@ -56,7 +58,7 @@ def main() -> None:
     logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO, format="%(name)s: %(message)s")
 
     fw = find_firmware(a.firmware)
-    sim = Simulation(load_firmware(fw), a.ram_seed)
+    sim = Simulation(load_firmware(fw), a.ram_seed, hardware=a.hardware)
     sim.start()
     srv = make_server(sim, a.host, a.port)
     url = "http://%s:%d/" % (a.host, a.port)

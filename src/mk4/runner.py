@@ -39,23 +39,30 @@ def _read_firmware_config(firmware: bytes) -> dict | None:
     return config
 
 
+def _normalize_hardware(hardware: str) -> str:
+    if not isinstance(hardware, str) or hardware.lower() not in ("mk4", "mk4p", "mk4s"):
+        raise ValueError("Hardware must be mk4, mk4p, or mk4s.")
+    return "mk4s" if hardware.lower() == "mk4s" else "mk4"
+
+
 class Simulation:
     STEP_MS = 5.0
 
-    def __init__(self, firmware: bytes, ram_seed: int | None = None):
+    def __init__(self, firmware: bytes, ram_seed: int | None = None, *, hardware: str | None = None):
         self.ram_seed = ram_seed
         self.lock = threading.RLock()
         self.measured_speed = 0.0
         self._stop = False
+        self.hardware_override = hardware is not None
         self._firmware_config = _read_firmware_config(firmware)
-        self._build(firmware, self._firmware_config)
+        self._build(firmware, self._firmware_config, _normalize_hardware(hardware or "mk4"))
         self._firmware_revision = 0
         self.thread = threading.Thread(
             target=self._loop, name="sim", daemon=True)
 
-    def _build(self, firmware: bytes, config: dict | None) -> None:
-        mcu = MCU(firmware, self.ram_seed)
-        board = Board(mcu, config)
+    def _build(self, firmware: bytes, config: dict | None, hardware: str) -> None:
+        mcu = MCU(firmware, self.ram_seed, gpio14_level=int(hardware != "mk4s"))
+        board = Board(mcu, config, hardware=hardware)
         self.firmware, self.mcu, self.board = firmware, mcu, board
 
     def start(self) -> None:
@@ -68,6 +75,14 @@ class Simulation:
         with self.lock:
             self._restart(self.firmware, self._firmware_config)
 
+    def select_hardware(self, hardware: str, *, restore: bool = False) -> None:
+        hardware = _normalize_hardware(hardware)
+        with self.lock:
+            if restore and self.hardware_override:
+                return
+            if hardware != self.board.hardware:
+                self._restart(self.firmware, self._firmware_config, hardware)
+
     def load_firmware(self, firmware: bytes) -> None:
         with self.lock:
             config = _read_firmware_config(firmware)
@@ -75,9 +90,9 @@ class Simulation:
             self._firmware_config = config
             self._firmware_revision += 1
 
-    def _restart(self, firmware: bytes, config: dict | None) -> None:
+    def _restart(self, firmware: bytes, config: dict | None, hardware: str | None = None) -> None:
         console_seq = self.board.console_seq
-        self._build(firmware, config)
+        self._build(firmware, config, hardware or self.board.hardware)
         # Keep the console cursor valid for existing event streams.
         self.board.console_seq = console_seq
         self.measured_speed = 0.0
@@ -115,6 +130,7 @@ class Simulation:
     def snapshot(self) -> dict:
         with self.lock:
             s = self.board.snapshot()
+            s["hardware_override"] = self.hardware_override
             s["firmware_config"] = self._firmware_config
             s["firmware_revision"] = self._firmware_revision
         s["measured_speed"] = round(self.measured_speed, 2)

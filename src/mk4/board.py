@@ -1,4 +1,4 @@
-"""Light-controller board: wires the MCU to the TLC5940, OUT15S, and Pre-Processor."""
+"""Light-controller board wiring for Mk4/Mk4P and Mk4S."""
 from __future__ import annotations
 
 import struct
@@ -10,6 +10,9 @@ from .mcu import MCU
 PIN_SCK, PIN_XLAT, PIN_SIN, PIN_RX, PIN_TX, PIN_OUT_ISP, PIN_OUT15S = 2, 3, 23, 0, 4, 12, 9
 PIN_NAMES = {PIN_SCK: "SCLK", PIN_XLAT: "XLAT", PIN_SIN: "SIN", PIN_RX: "ST/Rx",
              PIN_TX: "TH/Tx", PIN_OUT_ISP: "OUT/ISP", PIN_OUT15S: "OUT15S"}
+MK4S_LED_PINS = (17, 3, 2, 23, 5, 8, 9, 1, 15)
+MK4S_PIN_NAMES = {PIN_RX: "ST/Rx", PIN_TX: "TH/Tx", PIN_OUT_ISP: "OUT/ISP",
+                 **{pin: f"OUT{i}" for i, pin in enumerate(MK4S_LED_PINS)}}
 SYNC = 0x87
 MASTER_WITH_SERVO_READER = 0
 MASTER_WITH_UART_READER = 1
@@ -121,13 +124,15 @@ def encode_sbus(steering: int, throttle: int, aux: list[int], aux_channel_offset
 
 
 class Board:
-    def __init__(self, mcu: MCU, firmware_config: dict | None = None):
+    def __init__(self, mcu: MCU, firmware_config: dict | None = None, *, hardware: str = "mk4"):
         self.mcu = mcu
+        self.hardware = hardware
         self.firmware_config = firmware_config or {}
-        self.tlc = Tlc5940()
+        self.tlc = None if hardware == "mk4s" else Tlc5940()
         self.slave = SlaveOutput() if self.firmware_config.get("flags", {}).get("slave_output") else None
-        mcu.spi0.on_frame = self._spi_frame
-        mcu.spi0.on_ssel0 = self._xlat
+        if self.tlc is not None:
+            mcu.spi0.on_frame = self._spi_frame
+            mcu.spi0.on_ssel0 = self._xlat
         mcu.usart0.tx_sink = self._tx
         self.console = deque(maxlen=4000)
         self.console_seq = 0
@@ -229,16 +234,28 @@ class Board:
 
     def snapshot(self) -> dict:
         g = self.mcu.gpio
+        if self.tlc is None:
+            # Pins still configured as inputs do not drive the switched outputs.
+            led = [int(bool(g.dir & g.out & (1 << pin))) for pin in MK4S_LED_PINS]
+            dc = []
+            out15s = False
+            pin_names = MK4S_PIN_NAMES
+        else:
+            led = self.tlc.brightness()
+            dc = self.tlc.dc.copy()
+            out15s = bool(g.dir & g.out & (1 << PIN_OUT15S))
+            pin_names = PIN_NAMES
         return {
             "t_ms": self.mcu.cycles * 1000 / self.mcu.main_clock,
-            "led": self.tlc.brightness(),
-            "dc": list(self.tlc.dc),
+            "hardware": self.hardware,
+            "led": led,
+            "dc": dc,
             "slave": self.slave.snapshot() if self.slave is not None else None,
-            "out15s": bool((g.dir >> PIN_OUT15S & 1) and g.pin_level(PIN_OUT15S)),
+            "out15s": out15s,
             "servo_us": self.servo_pulse_us(),
             "gpio": [g.pin_level(p) for p in range(29)],
             "gpio_dir": g.dir,
-            "pin_names": PIN_NAMES,
+            "pin_names": pin_names,
             "fault": self.mcu.cpu.fault,
             "console_seq": self.console_seq,
             "in": self.inputs(),

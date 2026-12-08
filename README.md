@@ -1,6 +1,6 @@
 # LANE Boys RC light controller Mk4 simulator
 
-Run the original Mk4 firmware and interact with the controller in your web browser.
+Run the original firmware on simulated Mk4/Mk4P or Mk4S hardware and interact with the controller in your web browser.
 
 
 ## Install uv
@@ -67,7 +67,11 @@ hidden LEDs again, click an empty area of the LED outputs panel and select
 
 Save a layout (background image and LED settings) to load it at a later time.
 
-**Reset** restarts the simulation with the currently loaded firmware.
+Use the hardware selector in the header to switch between **Mk4/Mk4P** and
+**Mk4S**. Switching hardware resets the simulation with the currently loaded
+firmware. The browser remembers the selection.
+
+**Reset** restarts the simulation with the currently loaded firmware and hardware.
 
 Restarting the server loads the default light controller firmware again.
 
@@ -85,6 +89,7 @@ uv run mk4 --firmware "my-firmware.hex" --port 8081
 | Option | Effect |
 | --- | --- |
 | `--firmware PATH` | Load a raw binary or Intel HEX file at startup. By default, the simulator looks for `firmware.bin` and then `firmware.hex` in each directory it searches, starting with the current directory and its parent. |
+| `--hardware mk4\|mk4p\|mk4s` | Select startup hardware (case-insensitive). `mk4` and `mk4p` both select Mk4/Mk4P. When the browser opens, it saves the explicit selection for future launches. With no saved selection or option, the simulator defaults to Mk4/Mk4P. |
 | `--host HOST` | Set the address the web server listens on. The default is `127.0.0.1` (local access only). |
 | `--port PORT` | Set the web server port. The default is `8080`. |
 | `--ram-seed N` | Use an integer seed for reproducible power-on RAM contents. The firmware uses those contents to seed its random number generator. The default is a random seed. |

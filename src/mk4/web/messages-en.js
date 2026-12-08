@@ -1,10 +1,12 @@
 /** @file English UI messages and fallback catalog. Keep named placeholders in sync across locales. */
 export default {
   "app.elapsed": "{time} s",
+  "app.hardware": "Hardware",
+  "app.hardwareFailed": "Could not select hardware.",
   "app.language": "Language",
   "app.reset": "Reset",
   "app.speed": "{speed}× real time",
-  "app.subtitle": "Mk4 - Master / Pre-Processor input",
+  "app.subtitle": "Master / Pre-Processor input",
   "app.title": "RC Light Controller Simulator",
   "auxFunction.disableOutputs": "Disable outputs",
   "auxFunction.gearbox": "Gearbox",

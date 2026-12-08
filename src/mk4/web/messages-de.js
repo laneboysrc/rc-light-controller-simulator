@@ -1,10 +1,12 @@
 /** @file German UI messages keyed to the English catalog. Keep placeholder names unchanged in translation. */
 export default {
   "app.elapsed": "{time} s",
+  "app.hardware": "Hardware",
+  "app.hardwareFailed": "Die Hardware konnte nicht ausgewählt werden.",
   "app.language": "Sprache",
   "app.reset": "Zurücksetzen",
   "app.speed": "{speed}× Echtzeit",
-  "app.subtitle": "Mk4 – Master-/Präprozessor-Eingang",
+  "app.subtitle": "Master-/Präprozessor-Eingang",
   "app.title": "RC-Lichtsteuerungs-Simulator",
   "auxFunction.disableOutputs": "Ausgänge deaktivieren",
   "auxFunction.gearbox": "Getriebe",
