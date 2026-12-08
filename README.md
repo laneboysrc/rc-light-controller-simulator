@@ -1,8 +1,7 @@
 # LANE Boys RC light controller Mk4 simulator
 
 Run the original Mk4 firmware and interact with the controller in your web browser.
-See [Theory of operation](THEORY_OF_OPERATION.md) for the emulation model, receiver
-protocols, and limitations.
+
 
 ## Install uv
 
@@ -54,9 +53,21 @@ is available.
    browser does not launch.
 
 In the browser, click **Load firmware** and select a raw binary (`.bin`) or
-Intel HEX (`.hex`) file to switch images. **Reset** restarts the simulation with
-the currently loaded image. Restarting the server loads the startup firmware
-again. Press Ctrl+C in the terminal to stop the server.
+Intel HEX (`.hex`) file to switch images.
+
+Click on the white background in the LED outputs panel to load a background
+image, for example a top-down view of the vehicle you are building.
+
+Click on an LED to modify its shape, size or color. Drag LEDs to change their
+position.
+
+Save a layout (background image and LED settings) to load it at a later time.
+
+**Reset** restarts the simulation with the currently loaded firmware.
+
+Restarting the server loads the default light controller firmware again.
+
+Press Ctrl+C in the terminal to stop the server.
 
 ## Command-line options
 
