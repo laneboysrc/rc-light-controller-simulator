@@ -14,7 +14,7 @@ peripherals.
 | GPIO | Full port 0 (byte/word pin regs, SET/CLR/NOT, DIR*), pin-change events. |
 | USART0 | Async RX with wire-speed pacing + single holding register + overrun flag, RXRDY IRQ (IRQ3); TX goes to the debug console. |
 | SPI0 | Master; frames go to the TLC5940, SSEL0 (PIO0_3) is the XLAT latch. |
-| SCT | Direct capture timestamps and interrupts for the three-channel servo reader. The servo pulse on `OUT` is read from `MATCHREL1_H` (µs). |
+| SCT | Direct capture timestamps and interrupts for the servo reader. The servo pulse on `OUT` is read from `MATCHREL1_H` (µs). |
 | TLC5940 | 96-bit frames latch dot-correction (brightness = DC/63); 192-bit frames would latch grayscale. |
 | OUT15S | Switched LED output. On when the LPC824 drives GPIO9 high. |
 | Boot ROM | IAP entry stubs (always `CMD_SUCCESS`, nothing is written to flash). |
@@ -23,9 +23,10 @@ Pre-Processor frame (decoded from the firmware parser at `0x1D34`): `0x87, ST, T
 values are int8 −100…100; FLAGS bit0 = CH3, bit3 = 5-channel frame, bit4 = "init" bit; 115200 8N1, 20 ms cadence.
 
 The **Automatic** protocol setting injects SCT capture events for steering, throttle
-and AUX in `MASTER_WITH_SERVO_READER` mode with multi-AUX disabled. The firmware
-receives a set of servo pulses every 20 ms, with input values from −100 to 100
-mapped to pulse widths from 1000 to 2000 µs. Select **Servo reader** in
+and AUX in `MASTER_WITH_SERVO_READER` mode. With multi-AUX enabled, it also sends
+AUX2 and AUX3 through the firmware-selected input on the shared SCT capture event.
+The simulator generates servo pulses every 20 ms, with input values from −100 to
+100 mapped to pulse widths from 1000 to 2000 µs. Select **Servo reader** in
 **Expert settings** to choose this protocol manually.
 Automatic selects i-Bus for firmware in `MASTER_WITH_IBUS_READER` mode and S.Bus
 in `MASTER_WITH_SBUS_READER` mode.
@@ -40,7 +41,7 @@ AUX through AUX6 start at CH3 plus the firmware's `aux_channel_offset`.
 
 ## Limitations
 
-* Outside the SCT capture model: GPIO pulse routing, CPPM and multi-AUX servo capture, and SCT output waveforms.
+* Outside the SCT capture model: GPIO pulse routing, CPPM, and SCT output waveforms.
 * Other unmodelled peripherals and functions: I2C, ADC, DMA, MRT, WKT, watchdog, flash programming via IAP.
 * UART TX and SPI complete instantly (TXRDY always set); real hardware would take wire time.
 * The master can be Mk4, Mk4P, or Mk4S. The simulator always models an enabled slave as Mk4/Mk4P, with LED outputs OUT16–OUT31.

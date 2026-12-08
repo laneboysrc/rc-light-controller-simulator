@@ -47,7 +47,6 @@ export default {
   "firmware.loading": "Loading {filename}…",
   "firmware.modeUnknown": "Firmware mode {mode}",
   "firmware.modeUnsupported": "{mode} is not supported.",
-  "firmware.servoMultiAuxUnsupported": "Servo reader with multi-AUX is not supported.",
   "layout.landscape": "Switch to landscape layout",
   "layout.minimumWidth": "Landscape layout requires a viewport at least 1024 px wide",
   "layout.portrait": "Switch to portrait layout",

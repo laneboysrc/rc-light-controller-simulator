@@ -116,18 +116,22 @@ class Sct(RegFile):
 
     def __init__(self, mcu, trace=False):
         super().__init__(mcu, "SCT", 0x5000_4000, trace=trace)
-        self._captures: list[tuple[int, int, int]] = []
+        self._captures: list[tuple[int, int, int, int | None]] = []
 
-    def servo_reader_ready(self) -> bool:
-        return self.read32(self.EVEN) & self.SERVO_EVENTS == self.SERVO_EVENTS
+    def servo_reader_ready(self, multi_aux: bool) -> bool:
+        events = self.SERVO_EVENTS | int(multi_aux)
+        return self.read32(self.EVEN) & events == events
 
-    def queue_servo_frame(self, start_cycle: int, pulse_widths_us: tuple[int, int, int]) -> None:
+    def queue_servo_frame(self, start_cycle: int, pulse_widths_us: tuple[int, int, int],
+                          aux_pulse_widths_us: dict[int, int]) -> None:
         cycles_per_us = self.mcu.main_clock // 1_000_000
-        self._captures = [(start_cycle, channel, 1) for channel in range(1, 4)]
-        self._captures.extend(sorted(
-            (start_cycle + width * cycles_per_us, channel, 2)
-            for channel, width in enumerate(pulse_widths_us, 1)
-        ))
+        self._captures = []
+        pulses = [(event, width, None) for event, width in enumerate(pulse_widths_us, 1)]
+        pulses.extend((0, width, pin) for pin, width in aux_pulse_widths_us.items())
+        for event, width, pin in pulses:
+            self._captures.append((start_cycle, event, 1, pin))
+            self._captures.append((start_cycle + width * cycles_per_us, event, 2, pin))
+        self._captures.sort()
 
     def cancel_servo_frame(self) -> None:
         self._captures.clear()
@@ -138,7 +142,11 @@ class Sct(RegFile):
     def tick(self, cycles: int) -> None:
         events = 0
         while self._captures and self._captures[0][0] <= self.mcu.cycles:
-            cycle, channel, edge = self._captures.pop(0)
+            cycle, channel, edge, pin = self._captures.pop(0)
+            # Firmware switches CTIN_0 between AUX2 and AUX3. Use the routing
+            # at the time of each edge, including after a mid-frame switch.
+            if pin is not None and pin != self.mcu.swm.pin_of("SCT_PIN0_I"):
+                continue
             # If a frame was cut short, the ISR can still be waiting for its falling edge.
             condition = (self.read32(self.EVENT_CTRL + 8 * channel) >> 10) & 3
             if condition != edge:

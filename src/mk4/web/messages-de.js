@@ -47,7 +47,6 @@ export default {
   "firmware.loading": "{filename} wird geladen …",
   "firmware.modeUnknown": "Firmware-Modus {mode}",
   "firmware.modeUnsupported": "{mode} wird nicht unterstützt.",
-  "firmware.servoMultiAuxUnsupported": "Der Servo-Eingang mit Multi-AUX wird nicht unterstützt.",
   "layout.landscape": "Zum Querformat wechseln",
   "layout.minimumWidth": "Das Querformat benötigt eine Fensterbreite von mindestens 1024 px",
   "layout.portrait": "Zum Hochformat wechseln",

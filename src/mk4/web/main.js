@@ -47,9 +47,7 @@ const unsupportedFirmwareModeNames = new Map([
 function renderFirmwareModeWarning(config) {
   const mode = config?.mode;
   let warning = "";
-  if (mode === servoReaderMode && config.flags2?.multi_aux) {
-    warning = t("firmware.servoMultiAuxUnsupported");
-  } else if (mode != null && !supportedFirmwareModes.has(mode)) {
+  if (mode != null && !supportedFirmwareModes.has(mode)) {
     const name = unsupportedFirmwareModeNames.get(mode) ?? t("firmware.modeUnknown", { mode });
     warning = t("firmware.modeUnsupported", { mode: name });
   }
@@ -226,14 +224,15 @@ for (const channel of channels) {
 const updateReceiverControls = () => {
   const protocol = el.protocol.value;
   const config = latestSnapshot?.firmware_config;
-  const automaticMultiAux = protocol === "automatic"
-    && config?.mode === uartReaderMode && config.flags2?.multi_aux;
+  const usesServo = protocol === "servo"
+    || (protocol === "automatic" && config?.mode === servoReaderMode);
+  const usesMultiAux = config?.flags2?.multi_aux
+    && (usesServo || (protocol === "automatic" && config.mode === uartReaderMode));
   const usesSerialAux = protocol === "ibus" || protocol === "sbus"
     || (protocol === "automatic" && (config?.mode === ibusReaderMode || config?.mode === sbusReaderMode));
-  el.extendedAux.hidden = !(automaticMultiAux || protocol === "5-channel" || usesSerialAux);
+  el.extendedAux.hidden = !(usesMultiAux || protocol === "5-channel" || usesSerialAux);
   el.serialAux.hidden = !usesSerialAux;
-  el.initializing.disabled = protocol === "servo"
-    || (protocol === "automatic" && config?.mode === servoReaderMode);
+  el.initializing.disabled = usesServo;
   if (el.initializing.disabled) el.initializing.checked = false;
 };
 

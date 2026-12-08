@@ -8,6 +8,7 @@ from .mcu import MCU
 
 # Pin wiring observed from the firmware (LPC824 build)
 PIN_SCK, PIN_XLAT, PIN_SIN, PIN_RX, PIN_TX, PIN_OUT_ISP, PIN_OUT15S = 2, 3, 23, 0, 4, 12, 9
+PIN_AUX2, PIN_AUX2_S, PIN_AUX3 = 8, 6, 11
 PIN_NAMES = {PIN_SCK: "SCLK", PIN_XLAT: "XLAT", PIN_SIN: "SIN", PIN_RX: "ST/Rx",
              PIN_TX: "TH/Tx", PIN_OUT_ISP: "OUT/ISP", PIN_OUT15S: "OUT15S"}
 MK4S_LED_PINS = (17, 3, 2, 23, 5, 8, 9, 1, 15)
@@ -197,12 +198,16 @@ class Board:
         period = int(self.mcu.main_clock * self.frame_period_ms / 1000)
         protocol = self._receiver_protocol()
         if protocol == "servo":
-            multi_aux = self.firmware_config.get("flags2", {}).get("multi_aux")
-            if not multi_aux and self.mcu.sct.servo_reader_ready():
+            multi_aux = bool(self.firmware_config.get("flags2", {}).get("multi_aux"))
+            if self.mcu.sct.servo_reader_ready(multi_aux):
                 # Schedule the first capture at the next simulated cycle.
                 start = self.mcu.cycles + 1
                 pulse_widths = (1500 + 5 * self.steering, 1500 + 5 * self.throttle, 1500 + 5 * self.aux[0])
-                self.mcu.sct.queue_servo_frame(start, pulse_widths)
+                aux_pulse_widths = {}
+                if multi_aux:
+                    aux2_pin = PIN_AUX2_S if self.hardware == "mk4s" else PIN_AUX2
+                    aux_pulse_widths = {aux2_pin: 1500 + 5 * self.aux[1], PIN_AUX3: 1500 + 5 * self.aux[2]}
+                self.mcu.sct.queue_servo_frame(start, pulse_widths, aux_pulse_widths)
                 self._next_frame_cycle = self.mcu.cycles + period
             return
         if protocol == "ibus":
