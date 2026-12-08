@@ -452,7 +452,7 @@ panelTemplate.innerHTML = String.raw`
         <span class="led-size-handle" data-x="1" data-y="1"></span>
       </div>
     </div>
-    <small class="led-help" data-i18n="led.help">Click the background for panel settings. Select an LED to configure it, drag to move it, or right-click for style actions.</small>
+    <small class="led-help" data-i18n="led.help">Click the background for panel settings. Select an LED to configure it, drag to move it, or right-click to clone it or change its style.</small>
   </div>
   <aside class="led-sidebar" id="led-sidebar" aria-labelledby="led-settings-title" hidden>
     <div class="led-sidebar-heading">
@@ -503,10 +503,11 @@ panelTemplate.innerHTML = String.raw`
     </div>
   </aside>
 </div>
-<div id="led-style-menu" popover="manual" role="group" aria-label="LED style" data-i18n-aria-label="led.style">
+<div id="led-style-menu" popover="manual" role="group" aria-label="LED actions" data-i18n-aria-label="led.style">
   <button type="button" id="copy-led-style" data-i18n="led.copyStyle">Copy style</button>
   <button type="button" id="paste-led-style" disabled data-i18n="led.pasteStyle">Paste style</button>
   <button type="button" id="reset-led-style" data-i18n="led.resetStyle">Reset style</button>
+  <button type="button" id="clone-led" data-i18n="led.clone">Clone</button>
 </div>
 `;
 
@@ -535,10 +536,11 @@ function initializeLedPanel(root) {
   el.ledLayoutFile = root.getElementById("led-layout-file");
   el.ledLayoutError = root.getElementById("led-layout-error");
 
-  const leds = [];
+  const outputs = [];
+  const ledOutputs = new WeakMap();
 
-  /** Add an output to the panel. */
-  const addLed = () => {
+  /** Add a lamp for an output and display its latest value. */
+  const addLed = (output) => {
     const led = document.createElement("rc-led");
     led.tabIndex = 0;
     led.setAttribute("role", "button");
@@ -546,9 +548,16 @@ function initializeLedPanel(root) {
     led.setAttribute("aria-description", t("led.keys"));
     const positionBox = document.createElement("div");
     positionBox.className = "led-position";
+    positionBox.hidden = output.unavailable;
+    positionBox.style.setProperty("--column", output.column ?? "");
+    positionBox.style.setProperty("--row", output.row ?? "");
     positionBox.append(led);
     el.leds.append(positionBox);
-    leds.push(led);
+    output.leds.add(led);
+    ledOutputs.set(led, output);
+    led.label = output.label;
+    if (output.level) led.update(...output.level);
+    return led;
   };
 
   const ledLayoutStorageKey = "mk4.ledLayout";
@@ -583,15 +592,27 @@ function initializeLedPanel(root) {
     el.ledLayoutError.hidden = !key;
   };
 
-  /** Capture a versioned layout, using the fallback for LEDs still on the default grid. */
-  const getLedLayout = (background, fallbackPosition = () => null) => ({
-    version: 1,
-    background,
-    backgroundTransparency: el.ledBackgroundTransparency.valueAsNumber,
-    showLedLabels: el.showLedLabels.checked,
-    leds: leds.map((led) => ledPositions.get(led) ?? fallbackPosition(led)),
-    ledSettings: leds.map((led) => ledSettings.get(led) ?? null),
-  });
+  /** Store the first surviving LED in each legacy output slot and save additional LEDs by output index. */
+  const getLedLayout = (background, fallbackPosition = () => null) => {
+    const layout = {
+      version: 1,
+      background,
+      backgroundTransparency: el.ledBackgroundTransparency.valueAsNumber,
+      showLedLabels: el.showLedLabels.checked,
+      leds: [],
+      ledSettings: [],
+      ledInstances: [],
+    };
+    outputs.forEach(({ leds }, output) => {
+      const [first, ...instances] = leds;
+      layout.leds.push(ledPositions.get(first) ?? fallbackPosition(first));
+      layout.ledSettings.push(ledSettings.get(first) ?? null);
+      for (const led of instances) {
+        layout.ledInstances.push({ output, position: ledPositions.get(led), settings: ledSettings.get(led) });
+      }
+    });
+    return layout;
+  };
 
   /** Persist the layout after any pending restore, unless a newer layout request superseded the save. */
   const saveLedLayoutToStorage = async () => {
@@ -622,9 +643,13 @@ function initializeLedPanel(root) {
     led.hidden = settings.hidden;
   };
 
-  /** Enable the unhide button whenever at least one LED is hidden. */
+  /** Find hidden root LEDs for outputs the current hardware exposes. */
+  const hiddenRootLeds = () => outputs.flatMap(({ leds, unavailable }) =>
+    !unavailable && leds.size === 1 ? [...leds].filter((led) => led.hidden) : []);
+
+  /** Enable the unhide button whenever at least one root LED can be restored. */
   const updateShowLeds = () => {
-    el.showLeds.disabled = !leds.some((led) => led.hidden && !led.parentElement.hidden);
+    el.showLeds.disabled = hiddenRootLeds().length === 0;
   };
 
   const settingsForm = el.ledSettings.querySelector("form");
@@ -697,6 +722,14 @@ function initializeLedPanel(root) {
     };
     if (Object.keys(settings).every((key) => settings[key] === current[key])) return;
 
+    if (settings.hidden && ledOutputs.get(selectedLed).leds.size > 1) {
+      removeLed(selectedLed);
+      updateShowLeds();
+      el.leds.focus({ preventScroll: true });
+      saveLedLayoutToStorage();
+      return;
+    }
+
     configureLed(selectedLed, settings);
     updateOffTransparencyValue();
     updateShowLeds();
@@ -752,7 +785,7 @@ function initializeLedPanel(root) {
 
   /** Unhide all LEDs, focus the first one restored, and save the new layout. */
   el.showLeds.onclick = () => {
-    const hiddenLeds = leds.filter((led) => led.hidden && !led.parentElement.hidden);
+    const hiddenLeds = hiddenRootLeds();
     hiddenLeds.forEach((led) => configureLed(led, { ...ledSettings.get(led), hidden: false }));
     updateShowLeds();
     hiddenLeds[0]?.focus({ preventScroll: true });
@@ -1016,7 +1049,27 @@ function initializeLedPanel(root) {
   const closeLedStyleMenu = () => {
     const restoreFocus = ledStyleMenu.contains(root.activeElement);
     ledStyleMenu.hidePopover();
-    if (restoreFocus) ledStyleTarget.focus({ preventScroll: true });
+    if (restoreFocus) ledStyleTarget?.focus({ preventScroll: true });
+  };
+
+  /** Clear interaction state when an LED is removed or becomes unavailable. */
+  const releaseLed = (led) => {
+    if (led === selectedLed) selectLed();
+    if (led === ledDrag?.led) ledDrag = undefined;
+    if (led === ledStyleTarget) {
+      if (ledStyleMenu.matches(":popover-open")) closeLedStyleMenu();
+      ledStyleTarget = undefined;
+    }
+  };
+
+  /** Remove one lamp and discard its layout data. */
+  const removeLed = (led) => {
+    releaseLed(led);
+    ledOutputs.get(led).leds.delete(led);
+    ledOutputs.delete(led);
+    ledPositions.delete(led);
+    ledSettings.delete(led);
+    led.parentElement.remove();
   };
 
   /** Open the LED's style menu at the requested viewport coordinates, keeping it on screen. */
@@ -1059,7 +1112,24 @@ function initializeLedPanel(root) {
   /** Restore the default style for the menu's target LED. */
   resetLedStyle.onclick = () => applyLedStyle(defaultLedSettings);
 
-  /** Open style actions for an LED when no LED move or resize is active. */
+  /** Copy the lamp's style and place a new lamp slightly toward the center of the panel. */
+  root.getElementById("clone-led").onclick = () => {
+    const source = ledStyleTarget;
+    closeLedStyleMenu();
+    const led = addLed(ledOutputs.get(source));
+    configureLed(led, { ...(ledSettings.get(source) ?? defaultLedSettings), hidden: false });
+    showLedSidebar(led);
+
+    const panel = el.leds.getBoundingClientRect();
+    const rect = source.parentElement.getBoundingClientRect();
+    const dx = rect.left + rect.width / 2 < panel.left + panel.width / 2 ? 12 : -12;
+    const dy = rect.top + rect.height / 2 < panel.top + panel.height / 2 ? 12 : -12;
+    placeLed(led, ledPositionAt(rect, rect.left + dx, rect.top + dy));
+    led.focus({ preventScroll: true });
+    saveLedLayoutToStorage();
+  };
+
+  /** Open the menu for an LED when no LED move or resize is active. */
   el.leds.oncontextmenu = (event) => {
     const led = event.target.closest("rc-led");
     if (!led && !ledDrag && !ledSizeDrag) return;
@@ -1182,6 +1252,7 @@ function initializeLedPanel(root) {
   const isTransparency = (value) => Number.isInteger(value) && isLedCoordinate(value);
   /** Check that both axes of a saved position contain valid percentages. */
   const isLedPosition = (position) => isLedCoordinate(position?.x) && isLedCoordinate(position?.y);
+  const isOptionalLedPosition = (position) => position === null || isLedPosition(position);
   /** Check that a saved size is a whole number within the supported range. */
   const isLedSize = (value) => Number.isInteger(value) && value === clampLedSize(value);
   /** Check that a saved color is a six-digit hexadecimal CSS color. */
@@ -1197,42 +1268,55 @@ function initializeLedPanel(root) {
   );
   /**
    * Validate version 1 layout fields for the LEDs that the panel can display.
-   * The supplied position check controls whether an LED may use its default grid cell.
    * @param {unknown} layout Parsed layout data.
-   * @param {function(unknown): boolean} validatePosition Check to apply to each saved position.
    * @returns {boolean} Whether the layout fields are valid. The background is validated separately.
    */
-  const isLedLayout = (layout, validatePosition) => {
+  const isLedLayout = (layout) => {
     if (layout?.version !== 1 || !Array.isArray(layout.leds)) return false;
-    const count = Math.min(layout.leds.length, leds.length);
-    return layout.leds.slice(0, count).every(validatePosition) &&
+    const count = Math.min(layout.leds.length, outputs.length);
+    return layout.leds.slice(0, count).every(isOptionalLedPosition) &&
       (layout.backgroundTransparency === undefined || isTransparency(layout.backgroundTransparency)) &&
       (layout.showLedLabels === undefined || typeof layout.showLedLabels === "boolean") &&
       (layout.ledSettings === undefined || (Array.isArray(layout.ledSettings) &&
-        layout.ledSettings.length >= count && layout.ledSettings.slice(0, count).every(isLedSetting)));
+        layout.ledSettings.length >= count && layout.ledSettings.slice(0, count).every(isLedSetting))) &&
+      (layout.ledInstances === undefined || (Array.isArray(layout.ledInstances) &&
+        layout.ledInstances.every((entry) =>
+          Number.isSafeInteger(entry?.output) && entry.output >= 0 && entry.output < layout.leds.length &&
+          !layout.ledSettings?.[entry.output]?.hidden &&
+          isLedPosition(entry.position) && isLedSetting(entry.settings) && entry.settings?.hidden === false)));
   };
 
-  /** Apply a layout or reset to defaults, translating the legacy transparent off color into a percentage. */
+  /** Restore a lamp's position and settings, including the legacy transparent off color. */
+  const applySavedLed = (led, position, setting) => {
+    placeLed(led, position);
+    const wasTransparent = setting?.offColor === "transparent";
+    configureLed(led, {
+      ...defaultLedSettings,
+      ...setting,
+      offColor: wasTransparent ? null : setting?.offColor ?? null,
+      offTransparency: setting?.offTransparency ?? (wasTransparent ? 100 : 0),
+    });
+  };
+
+  /** Apply a layout or reset the panel to its default LEDs. */
   const applyLedLayout = (background, {
-    leds: positions, ledSettings: settings = [], backgroundTransparency = 0, showLedLabels = true,
+    leds: positions, ledSettings: settings = [], ledInstances = [], backgroundTransparency = 0, showLedLabels = true,
   } = {}) => {
     selectLed();
     ledDrag = undefined;
+    if (ledStyleMenu.matches(":popover-open")) closeLedStyleMenu();
+    ledStyleTarget = undefined;
     setLedBackground(background);
     el.ledBackgroundTransparency.value = backgroundTransparency;
     updateLedBackgroundTransparency();
     el.showLedLabels.checked = showLedLabels;
-    for (let i = 0; i < leds.length; i++) {
-      const led = leds[i];
-      placeLed(led, positions?.[i]);
-      const setting = settings[i];
-      const wasTransparent = setting?.offColor === "transparent";
-      configureLed(led, {
-        ...defaultLedSettings,
-        ...setting,
-        offColor: wasTransparent ? null : setting?.offColor ?? null,
-        offTransparency: setting?.offTransparency ?? (wasTransparent ? 100 : 0),
-      });
+    outputs.forEach(({ leds }, i) => {
+      const [first, ...instances] = leds;
+      instances.forEach(removeLed);
+      applySavedLed(first, positions?.[i], settings[i]);
+    });
+    for (const { output, position, settings: setting } of ledInstances) {
+      if (output < outputs.length) applySavedLed(addLed(outputs[output]), position, setting);
     }
     updateShowLeds();
     el.ledBackground.value = "";
@@ -1250,7 +1334,7 @@ function initializeLedPanel(root) {
       const layout = JSON.parse(await file.text());
       const background = await decodeLedBackground(layout?.background);
       if (request !== ledLayoutRequest) return;
-      if (!isLedLayout(layout, (position) => position === null || isLedPosition(position))) {
+      if (!isLedLayout(layout)) {
         throw new Error("Invalid LED layout");
       }
 
@@ -1287,7 +1371,7 @@ function initializeLedPanel(root) {
       if (saved === null) return;
 
       const layout = JSON.parse(saved);
-      if (!isLedLayout(layout, (position) => position === null || isLedPosition(position))) {
+      if (!isLedLayout(layout)) {
         throw new Error("Invalid saved LED layout");
       }
       applyLedLayout(null, layout);
@@ -1324,38 +1408,34 @@ function initializeLedPanel(root) {
       ledSelectionResizeObserver.disconnect();
     },
 
-    /** Resize the grid while keeping the positions and settings of retained LEDs. */
+    /** Resize the grid while keeping all lamps for retained outputs. */
     configure(count, labels, activeCount = count, inactiveIndices = new Set()) {
-      while (leds.length > count) {
-        const led = leds.pop();
-        if (led === selectedLed) selectLed();
-        if (led === ledDrag?.led) ledDrag = undefined;
-        if (led === ledStyleTarget) {
-          if (ledStyleMenu.matches(":popover-open")) closeLedStyleMenu();
-          ledStyleTarget = undefined;
-        }
-        ledPositions.delete(led);
-        ledSettings.delete(led);
-        led.parentElement.remove();
+      while (outputs.length > count) {
+        outputs.pop().leds.forEach(removeLed);
       }
-      while (leds.length < count) addLed();
+      while (outputs.length < count) {
+        const output = { leds: new Set(), label: "" };
+        outputs.push(output);
+        addLed(output);
+      }
 
       let gridIndex = 0;
-      leds.forEach((led, i) => {
-        const unavailable = i >= activeCount || inactiveIndices.has(i);
-        if (unavailable && led === ledStyleTarget) {
-          if (ledStyleMenu.matches(":popover-open")) closeLedStyleMenu();
-          ledStyleTarget = undefined;
-        }
-        if (unavailable && led === selectedLed) selectLed();
-        if (unavailable && led === ledDrag?.led) ledDrag = undefined;
-        led.parentElement.hidden = unavailable;
-        if (!unavailable) {
-          led.parentElement.style.setProperty("--column", gridIndex % 8 + 1);
-          led.parentElement.style.setProperty("--row", Math.floor(gridIndex / 8) + 1);
+      outputs.forEach((output, i) => {
+        output.unavailable = i >= activeCount || inactiveIndices.has(i);
+        output.label = labels[i] || `OUT${i}`;
+        if (!output.unavailable) {
+          output.column = gridIndex % 8 + 1;
+          output.row = Math.floor(gridIndex / 8) + 1;
           gridIndex++;
         }
-        led.label = labels[i] || `OUT${i}`;
+        for (const led of output.leds) {
+          if (output.unavailable) releaseLed(led);
+          const box = led.parentElement;
+          box.hidden = output.unavailable;
+          box.style.setProperty("--column", output.column ?? "");
+          box.style.setProperty("--row", output.row ?? "");
+          led.label = output.label;
+        }
       });
       el.leds.style.setProperty("--led-rows", Math.max(1, Math.ceil(gridIndex / 8)));
       updateSettingsTitle();
@@ -1367,13 +1447,19 @@ function initializeLedPanel(root) {
       translate(root);
       updateSettingsTitle();
       showLedLayoutError(layoutErrorKey);
-      for (const led of leds) led.setAttribute("aria-description", t("led.keys"));
+      for (const { leds } of outputs) {
+        for (const led of leds) led.setAttribute("aria-description", t("led.keys"));
+      }
     },
 
     /** Render the supplied brightness and value pairs within the configured count. */
     update(brightness, value, startIndex) {
-      const count = Math.min(leds.length - startIndex, brightness.length, value.length);
-      for (let i = 0; i < count; i++) leds[startIndex + i].update(brightness[i], value[i]);
+      const count = Math.min(outputs.length - startIndex, brightness.length, value.length);
+      for (let i = 0; i < count; i++) {
+        const output = outputs[startIndex + i];
+        output.level = [brightness[i], value[i]];
+        for (const led of output.leds) led.update(...output.level);
+      }
     },
   };
 }
@@ -1397,7 +1483,7 @@ class RcLeds extends HTMLElement {
     this.#panel.localize();
   }
 
-  /** The number of LEDs displayed by the panel. */
+  /** The number of controller outputs represented in the panel. */
   get ledCount() {
     const count = Number(this.getAttribute("led-count") ?? 17);
     return Number.isSafeInteger(count) && count >= 0 ? count : 17;

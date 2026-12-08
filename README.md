@@ -59,13 +59,16 @@ Click an empty area of the LED outputs panel to load a background
 image, for example a top-down view of the vehicle you are building.
 
 Click on an LED to modify its shape, size or color. Drag LEDs to change their
-position.
+position. Right-click an LED and select **Clone** to add another LED driven by
+the same output. Each instance can have its own appearance and position.
 
-To hide an LED, click it and check **Hide LED** in its settings. To show all
-hidden LEDs again, click an empty area of the LED outputs panel and select
-**Unhide all LEDs** in **Panel settings**.
+Check **Hide LED** in an LED's settings to remove it when its output has multiple
+instances, or to hide it when it is the only LED for that output. Click an empty
+area of the LED outputs panel and select **Unhide all LEDs** in **Panel settings**
+to show hidden LEDs again.
 
-Save a layout (background image and LED settings) to load it at a later time.
+Save a layout to export its background image and all LED positions and settings,
+including instances. The browser also remembers the layout between visits.
 
 Use the hardware selector in the header to switch between **Mk4/Mk4P** and
 **Mk4S**. Switching hardware resets the simulation with the currently loaded
