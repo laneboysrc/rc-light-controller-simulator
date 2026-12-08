@@ -11,7 +11,7 @@ template.innerHTML = `
     display: block;
     background: var(--card);
     border-radius: 10px;
-    padding: 10px;
+    padding: 10px 10px 4px;
   }
 
   :host([hidden]) {
@@ -45,8 +45,10 @@ template.innerHTML = `
 
   .servo-model {
     display: block;
+    margin-top: 6px;
     width: 100%;
-    height: 200px;
+    height: auto;
+    max-height: 160px;
   }
 </style>
 <section>
@@ -56,7 +58,7 @@ template.innerHTML = `
   <div class="servo">
     <div id="servo"></div>
   </div>
-  <svg class="servo-model" viewBox="0 0 290 180" aria-hidden="true" focusable="false">
+  <svg class="servo-model" viewBox="0 26 290 144" aria-hidden="true" focusable="false">
     <defs>
       <linearGradient id="servo-cover" x2="1" y2="1" gradientUnits="objectBoundingBox">
         <stop stop-color="#657788"/><stop offset=".52" stop-color="#384956"/><stop offset="1" stop-color="#27353f"/>
