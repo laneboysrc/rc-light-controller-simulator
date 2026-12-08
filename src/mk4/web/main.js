@@ -281,7 +281,7 @@ const eventSource = new EventSource("/events");
 /** Refresh the firmware warning, CPU status, and LED readouts from a snapshot. */
 function renderReadouts(s) {
   renderFirmwareModeWarning(s.firmware_config);
-  el.cpuStatus.textContent = s.fault || t("app.elapsed", { time: formatNumber(s.t_ms / 1000, 4) });
+  el.cpuStatus.textContent = s.fault || t("app.elapsed", { time: formatNumber(s.t_ms / 1000, 1) });
   el.simSpeed.classList.toggle("in-range", s.measured_speed >= 0.9 && s.measured_speed <= 1.0);
   el.simSpeed.title = t("app.speed", { speed: formatNumber(s.measured_speed, 2) });
 
@@ -307,7 +307,7 @@ function updateLanguage() {
   if (latestSnapshot) {
     renderReadouts(latestSnapshot);
   } else {
-    el.cpuStatus.textContent = t("app.elapsed", { time: formatNumber(0, 4) });
+    el.cpuStatus.textContent = t("app.elapsed", { time: formatNumber(0, 1) });
     el.simSpeed.title = t("app.speed", { speed: formatNumber(0) });
   }
 }
