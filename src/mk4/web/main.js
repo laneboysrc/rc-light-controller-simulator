@@ -33,12 +33,12 @@ let latestSnapshot;
 
 // MASTER_MODE_T values from config_v2.json.
 const uartReaderMode = 1; // MASTER_WITH_UART_READER
-const supportedFirmwareModes = new Set([uartReaderMode, 4]); // STAND_ALONE is 4.
+const ibusReaderMode = 5; // MASTER_WITH_IBUS_READER
+const supportedFirmwareModes = new Set([uartReaderMode, 4, ibusReaderMode]); // STAND_ALONE is 4.
 const unsupportedFirmwareModeNames = new Map([
   [0, "Servo reader"],
   [2, "CPPM"],
   [3, "Slave"],
-  [5, "i-Bus"],
   [6, "S.Bus"],
 ]);
 
@@ -199,8 +199,9 @@ const updateChannelVisibility = () => {
   const config = latestSnapshot?.firmware_config;
   const automaticMultiAux = protocol === "automatic"
     && config?.mode === uartReaderMode && config.flags2?.multi_aux;
-  el.extendedAux.hidden = !(automaticMultiAux || protocol === "5-channel" || protocol === "ibus");
-  el.ibusAux.hidden = protocol !== "ibus";
+  const usesIbus = protocol === "ibus" || (protocol === "automatic" && config?.mode === ibusReaderMode);
+  el.extendedAux.hidden = !(automaticMultiAux || protocol === "5-channel" || usesIbus);
+  el.ibusAux.hidden = !usesIbus;
 };
 
 el.protocol.value = "automatic";

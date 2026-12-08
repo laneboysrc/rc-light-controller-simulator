@@ -2,7 +2,7 @@
 
 Runs the **original, unmodified `firmware.bin`** of the LANE Boys RC light controller
 (NXP LPC824 + TI TLC5940) on an emulated ARM Cortex-M0+ ([Unicorn](https://www.unicorn-engine.org/)),
-with the UI in your web browser. Implemented role: **Master, Pre-Processor input**
+with the UI in your web browser. Master mode supports Pre-Processor and i-Bus input.
 
 ## Run
 
@@ -33,6 +33,10 @@ with the same image. Restarting the server loads the startup firmware.
 
 Pre-Processor frame (decoded from the firmware parser at `0x1D34`): `0x87, ST, TH, FLAGS[, AUX, AUX2, AUX3]`,
 values are int8 −100…100; FLAGS bit0 = CH3, bit3 = 5-channel frame, bit4 = "init" bit; 115200 8N1, 20 ms cadence.
+
+The **Automatic** protocol setting selects i-Bus for firmware in `MASTER_WITH_IBUS_READER` mode.
+The **i-Bus** setting selects it explicitly. Steering and throttle use CH1 and CH2.
+AUX through AUX6 start at CH3 plus the firmware's `aux_channel_offset`.
 
 ## Limitations
 

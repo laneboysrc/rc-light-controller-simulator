@@ -1,7 +1,7 @@
 """Light-controller board: wires the MCU to the TLC5940, OUT15S, and Pre-Processor."""
 from __future__ import annotations
 
-import time
+import struct
 from collections import deque
 
 from .mcu import MCU
@@ -12,6 +12,8 @@ PIN_NAMES = {PIN_SCK: "SCLK", PIN_XLAT: "XLAT", PIN_SIN: "SIN", PIN_RX: "ST/Rx",
              PIN_TX: "TH/Tx", PIN_OUT_ISP: "OUT/ISP", PIN_OUT15S: "OUT15S"}
 SYNC = 0x87
 MASTER_WITH_UART_READER = 1
+MASTER_WITH_IBUS_READER = 5
+IBUS_CHANNEL_COUNT = 14
 SLAVE_LED_COUNT = 16
 
 
@@ -89,6 +91,17 @@ def encode_preprocessor(steering: int, throttle: int, ch3: bool, initializing: b
     return bytes(out)
 
 
+def encode_ibus(steering: int, throttle: int, aux: list[int], aux_channel_offset: int) -> bytes:
+    """Encode a 32-byte i-Bus servo frame from values in the range -100..100."""
+    channels = [1500] * IBUS_CHANNEL_COUNT
+    channels[0] += 5 * steering
+    channels[1] += 5 * throttle
+    for index, value in zip(range(2 + aux_channel_offset, IBUS_CHANNEL_COUNT), aux):
+        channels[index] += 5 * value
+    frame = struct.pack("<BB14H", 32, 0x40, *channels)
+    return frame + (0xFFFF - sum(frame)).to_bytes(2, "little")
+
+
 class Board:
     def __init__(self, mcu: MCU, firmware_config: dict | None = None):
         self.mcu = mcu
@@ -102,7 +115,7 @@ class Board:
         self.console_seq = 0
         self.pin_events = deque(maxlen=200)
         mcu.gpio.listeners.append(lambda p, l, t: self.pin_events.append((t, p, l)))
-        # Pre-Processor input state (what the host feeds into ST/Rx)
+        # Receiver input state (what the host feeds into ST/Rx)
         self.steering, self.throttle, self.ch3 = 0, 0, False
         self.initializing, self.protocol, self.aux = True, "automatic", [0] * 6
         self.no_signal = False
@@ -132,7 +145,7 @@ class Board:
     def servo_pulse_us(self) -> int:
         return (self.mcu.sct.regs.get(0x204, 0) >> 16) & 0xFFFF
 
-    # -- Pre-Processor input ---------------------------------------------
+    # -- receiver input --------------------------------------------------
     def set_inputs(self, **kw):
         for k, v in kw.items():
             setattr(self, k, v)
@@ -143,21 +156,30 @@ class Board:
                 "aux": self.aux, "no_signal": self.no_signal}
 
     def pump(self) -> None:
-        """Queue Pre-Processor frames at the configured cadence (sim time)."""
-        if self.no_signal:
+        """Queue receiver frames at the configured cadence (sim time)."""
+        if self.no_signal or self.mcu.cycles < self._next_frame_cycle:
             return
         protocol = self.protocol
-        if protocol == "automatic" and self.firmware_config.get("mode") == MASTER_WITH_UART_READER:
-            multi_aux = self.firmware_config.get("flags2", {}).get("multi_aux")
-            protocol = "5-channel" if multi_aux else "3-channel"
-        if protocol not in ("3-channel", "5-channel"):
+        if protocol == "automatic":
+            mode = self.firmware_config.get("mode")
+            if mode == MASTER_WITH_IBUS_READER:
+                protocol = "ibus"
+            elif mode == MASTER_WITH_UART_READER:
+                multi_aux = self.firmware_config.get("flags2", {}).get("multi_aux")
+                protocol = "5-channel" if multi_aux else "3-channel"
+
+        if protocol == "ibus":
+            offset = self.firmware_config.get("aux_channel_offset", 0)
+            frame = encode_ibus(self.steering, self.throttle, self.aux, offset)
+        elif protocol in ("3-channel", "5-channel"):
+            aux = tuple(self.aux[:3]) if protocol == "5-channel" else None
+            frame = encode_preprocessor(int(self.steering), int(self.throttle), self.ch3, self.initializing, aux)
+        else:
             return
 
-        aux = tuple(self.aux[:3]) if protocol == "5-channel" else None
         period = int(self.mcu.main_clock * self.frame_period_ms / 1000)
         while self.mcu.cycles >= self._next_frame_cycle:
-            self.mcu.usart0.feed(encode_preprocessor(int(self.steering), int(self.throttle),
-                                                     self.ch3, self.initializing, aux))
+            self.mcu.usart0.feed(frame)
             self._next_frame_cycle = max(self._next_frame_cycle + period, self.mcu.cycles - period)
 
     def snapshot(self) -> dict:
