@@ -165,8 +165,7 @@ class Board:
             if mode == MASTER_WITH_IBUS_READER:
                 protocol = "ibus"
             elif mode == MASTER_WITH_UART_READER:
-                multi_aux = self.firmware_config.get("flags2", {}).get("multi_aux")
-                protocol = "5-channel" if multi_aux else "3-channel"
+                protocol = "5-channel"
 
         if protocol == "ibus":
             offset = self.firmware_config.get("aux_channel_offset", 0)

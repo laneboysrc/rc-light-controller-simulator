@@ -4,4 +4,3 @@
 * Support Mk4S
 * Support 5ch-PPS
 * Connection to Configurator
-* Command line switch for selecting legacy 3ch PP protocol
