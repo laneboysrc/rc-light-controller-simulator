@@ -123,6 +123,27 @@ const auxChannels = [
   ...el.ibusAux.querySelectorAll("rc-channel"),
 ];
 const channels = [el.steering, el.throttle, ...auxChannels];
+
+// AUX_TYPE_T values from config_v2.json.
+const firmwareAuxModes = ["two-position", "two-position-up-down", "momentary", "three-position", "analog"];
+
+/** Restore the first three AUX mode selections from the active firmware. */
+function applyFirmwareAuxModes(config) {
+  const [aux, aux2, aux3] = auxChannels;
+  let auxMode = firmwareAuxModes[config?.aux_type];
+  if (config && !config.flags2?.multi_aux) {
+    auxMode = "two-position";
+    if (config.flags?.ch3_is_momentary) {
+      auxMode = "momentary";
+    } else if (config.flags?.ch3_is_two_button) {
+      auxMode = "two-position-up-down";
+    }
+  }
+  aux.setAttribute("mode", auxMode ?? "two-position");
+  aux2.setAttribute("mode", firmwareAuxModes[config?.aux2_type] ?? "analog");
+  aux3.setAttribute("mode", firmwareAuxModes[config?.aux3_type] ?? "analog");
+}
+
 const sliderSendInterval = 20;
 let sliderUpdatePending = false;
 let sliderSendScheduled = false;
@@ -210,11 +231,13 @@ el.reset.onclick = () => {
   sliderUpdatePending = false;
   el.diagnostics.clear();
   for (const channel of channels) channel.reset();
+  applyFirmwareAuxModes(latestSnapshot?.firmware_config);
   el.no_signal.checked = false;
   el.initializing.checked = true;
   el.protocol.value = "automatic";
   updateChannelVisibility();
   post("/api/control", { action: "reset" });
+  sendChannels();
   scheduleInitializationEnd();
 };
 
@@ -268,7 +291,9 @@ eventSource.onmessage = (e) => {
   const firmwareLoaded = !latestSnapshot || s.firmware_revision !== latestSnapshot.firmware_revision;
   latestSnapshot = s;
   if (firmwareLoaded) {
+    applyFirmwareAuxModes(s.firmware_config);
     updateChannelVisibility();
+    sendChannels();
   }
   renderReadouts(s);
 

@@ -26,6 +26,8 @@ def _read_firmware_config(firmware: bytes) -> dict | None:
         )}
         config["flags"] = {
             "slave_output": parser.get(structure, ("flags", "slave_output")),
+            "ch3_is_momentary": parser.get(structure, ("flags", "ch3_is_momentary")),
+            "ch3_is_two_button": parser.get(structure, ("flags", "ch3_is_two_button")),
         }
         config["flags2"] = {
             "multi_aux": parser.get(structure, ("flags2", "multi_aux")),

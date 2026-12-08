@@ -205,7 +205,8 @@ class RcChannel extends HTMLElement {
    * @param {string|null} newValue New attribute value.
    */
   attributeChangedCallback(attribute, oldValue, newValue) {
-    if (oldValue === newValue) return;
+    // Reapplying a preferred mode also restores it after a manual selection.
+    if (oldValue === newValue && attribute !== "mode") return;
     if (attribute === "name") {
       this.#updateLabels();
       return;
