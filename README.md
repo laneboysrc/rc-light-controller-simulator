@@ -2,6 +2,7 @@
 
 Run the original firmware on simulated Mk4/Mk4P or Mk4S hardware and interact with the controller in your web browser.
 
+![RC Light Controller Simulator screenshot](screenshot.png)
 
 ## Install uv
 
