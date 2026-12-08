@@ -45,3 +45,4 @@ AUX through AUX6 start at CH3 plus the firmware's `aux_channel_offset`.
 * UART TX and SPI complete instantly (TXRDY always set); real hardware would take wire time.
 * Which LED output is which light function depends on the configuration embedded in the firmware image. The UI shows TLC outputs OUT0–OUT15 and the switched OUT15S output.
 * VPRG/BLANK/GSCLK are never driven by the firmware, so the TLC5940 model assumes full-scale grayscale.
+* The simulator does not persist settings such as channel reversing and servo endpoint adjustments.
