@@ -108,6 +108,8 @@ el.firmwareFile.onchange = async () => {
       const { error } = await response.json();
       throw new Error(error || `HTTP ${response.status}`);
     }
+    el.protocol.value = "automatic";
+    el.protocol.onchange();
     showFirmwareStatus("firmware.loaded", { filename: file.name });
   } catch (error) {
     showFirmwareStatus("firmware.failed", { filename: file.name, detail: error.message });
@@ -116,9 +118,11 @@ el.firmwareFile.onchange = async () => {
   }
 };
 
-const auxChannels = ["aux0", "aux1", "aux2"].map((id) => document.getElementById(id));
+const auxChannels = [
+  ...["aux0", "aux1", "aux2"].map((id) => document.getElementById(id)),
+  ...el.ibusAux.querySelectorAll("rc-channel"),
+];
 const channels = [el.steering, el.throttle, ...auxChannels];
-const ibusChannels = el.ibusAux.querySelectorAll("rc-channel");
 const sliderSendInterval = 20;
 let sliderUpdatePending = false;
 let sliderSendScheduled = false;
@@ -205,7 +209,7 @@ window.addEventListener("load", scheduleInitializationEnd, { once: true });
 el.reset.onclick = () => {
   sliderUpdatePending = false;
   el.diagnostics.clear();
-  for (const channel of [...channels, ...ibusChannels]) channel.reset();
+  for (const channel of channels) channel.reset();
   el.no_signal.checked = false;
   el.initializing.checked = true;
   el.protocol.value = "automatic";
@@ -236,7 +240,7 @@ function updateLanguage() {
   languageSelector.value = language;
   translate(document);
   updateLayout();
-  for (const channel of [...channels, ...ibusChannels]) channel.localize();
+  for (const channel of channels) channel.localize();
   el.leds.localize();
   el.servo.localize();
   el.diagnostics.localize();

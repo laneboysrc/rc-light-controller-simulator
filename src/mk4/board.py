@@ -72,7 +72,7 @@ class Board:
         mcu.gpio.listeners.append(lambda p, l, t: self.pin_events.append((t, p, l)))
         # Pre-Processor input state (what the host feeds into ST/Rx)
         self.steering, self.throttle, self.ch3 = 0, 0, False
-        self.initializing, self.protocol, self.aux = True, "automatic", [0, 0, 0]
+        self.initializing, self.protocol, self.aux = True, "automatic", [0] * 6
         self.no_signal = False
         self.frame_period_ms = 20.0
         self._next_frame_cycle = 0
@@ -119,7 +119,7 @@ class Board:
         if protocol not in ("3-channel", "5-channel"):
             return
 
-        aux = tuple(self.aux) if protocol == "5-channel" else None
+        aux = tuple(self.aux[:3]) if protocol == "5-channel" else None
         period = int(self.mcu.main_clock * self.frame_period_ms / 1000)
         while self.mcu.cycles >= self._next_frame_cycle:
             self.mcu.usart0.feed(encode_preprocessor(int(self.steering), int(self.throttle),

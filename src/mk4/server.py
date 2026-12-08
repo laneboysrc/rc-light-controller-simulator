@@ -103,9 +103,11 @@ def make_server(sim: Simulation, host: str, port: int) -> ThreadingHTTPServer:
                     upd[k] = bool(d[k])
             if d.get("protocol") in ("automatic", "3-channel", "5-channel", "ibus"):
                 upd["protocol"] = d["protocol"]
-            if "aux" in d and len(d["aux"]) == 3:
+            if isinstance(d.get("aux"), list) and len(d["aux"]) in (3, 6):
                 upd["aux"] = [self._clamp(x) for x in d["aux"]]
             with sim.lock:
+                if "aux" in upd and len(upd["aux"]) == 3:
+                    upd["aux"].extend(sim.board.aux[3:])
                 sim.board.set_inputs(**upd)
             return {"ok": True}
 
