@@ -343,10 +343,11 @@ function renderReadouts(s) {
     el.leds.update(s.led, s.led.map((level) => t(level ? "led.on" : "led.off")));
   } else {
     el.leds.update(
-      [...s.led, Number(s.out15s), ...(s.slave?.led ?? [])],
-      [...s.dc, t(s.out15s ? "led.on" : "led.off"), ...(s.slave?.dc ?? [])],
+      [...s.led, Number(s.out15s)],
+      [...s.dc, t(s.out15s ? "led.on" : "led.off")],
     );
   }
+  if (s.slave) el.leds.update(s.slave.led, s.slave.dc, 17);
 }
 
 const languageSelector = document.getElementById("language");
@@ -388,8 +389,15 @@ eventSource.onmessage = (e) => {
   const refreshFirmware = firstSnapshot || firmwareChanged;
   latestSnapshot = s;
   if (hardwareChanged || refreshFirmware) {
-    const count = s.hardware === "mk4s" ? s.led.length : s.slave ? 33 : 17;
+    const mk4s = s.hardware === "mk4s";
+    const count = s.slave ? 33 : mk4s ? s.led.length : 17;
     el.leds.setAttribute("active-led-count", count);
+    if (mk4s && s.slave) {
+      // Keep the slave LEDs at their existing layout indices after OUT15S.
+      el.leds.setAttribute("inactive-led-indices", "9 10 11 12 13 14 15 16");
+    } else {
+      el.leds.removeAttribute("inactive-led-indices");
+    }
   }
   if (!el.hardware.disabled) el.hardware.value = s.hardware;
   if (refreshFirmware) {

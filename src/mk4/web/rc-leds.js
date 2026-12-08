@@ -537,8 +537,8 @@ function initializeLedPanel(root) {
 
   const leds = [];
 
-  /** Add an output at the given index in the default grid. */
-  const addLed = (i) => {
+  /** Add an output to the panel. */
+  const addLed = () => {
     const led = document.createElement("rc-led");
     led.tabIndex = 0;
     led.setAttribute("role", "button");
@@ -546,8 +546,6 @@ function initializeLedPanel(root) {
     led.setAttribute("aria-description", t("led.keys"));
     const positionBox = document.createElement("div");
     positionBox.className = "led-position";
-    positionBox.style.setProperty("--column", i % 8 + 1);
-    positionBox.style.setProperty("--row", Math.floor(i / 8) + 1);
     positionBox.append(led);
     el.leds.append(positionBox);
     leds.push(led);
@@ -1327,7 +1325,7 @@ function initializeLedPanel(root) {
     },
 
     /** Resize the grid while keeping the positions and settings of retained LEDs. */
-    configure(count, labels, activeCount = count) {
+    configure(count, labels, activeCount = count, inactiveIndices = new Set()) {
       while (leds.length > count) {
         const led = leds.pop();
         if (led === selectedLed) selectLed();
@@ -1340,11 +1338,11 @@ function initializeLedPanel(root) {
         ledSettings.delete(led);
         led.parentElement.remove();
       }
-      while (leds.length < count) addLed(leds.length);
+      while (leds.length < count) addLed();
 
-      el.leds.style.setProperty("--led-rows", Math.max(1, Math.ceil(activeCount / 8)));
+      let gridIndex = 0;
       leds.forEach((led, i) => {
-        const unavailable = i >= activeCount;
+        const unavailable = i >= activeCount || inactiveIndices.has(i);
         if (unavailable && led === ledStyleTarget) {
           if (ledStyleMenu.matches(":popover-open")) closeLedStyleMenu();
           ledStyleTarget = undefined;
@@ -1352,8 +1350,14 @@ function initializeLedPanel(root) {
         if (unavailable && led === selectedLed) selectLed();
         if (unavailable && led === ledDrag?.led) ledDrag = undefined;
         led.parentElement.hidden = unavailable;
+        if (!unavailable) {
+          led.parentElement.style.setProperty("--column", gridIndex % 8 + 1);
+          led.parentElement.style.setProperty("--row", Math.floor(gridIndex / 8) + 1);
+          gridIndex++;
+        }
         led.label = labels[i] || `OUT${i}`;
       });
+      el.leds.style.setProperty("--led-rows", Math.max(1, Math.ceil(gridIndex / 8)));
       updateSettingsTitle();
       updateShowLeds();
     },
@@ -1367,16 +1371,16 @@ function initializeLedPanel(root) {
     },
 
     /** Render the supplied brightness and value pairs within the configured count. */
-    update(brightness, value) {
-      const count = Math.min(leds.length, brightness.length, value.length);
-      for (let i = 0; i < count; i++) leds[i].update(brightness[i], value[i]);
+    update(brightness, value, startIndex) {
+      const count = Math.min(leds.length - startIndex, brightness.length, value.length);
+      for (let i = 0; i < count; i++) leds[startIndex + i].update(brightness[i], value[i]);
     },
   };
 }
 
 /** Host the editable LED panel and display the latest simulator output values. */
 class RcLeds extends HTMLElement {
-  static observedAttributes = ["led-count", "led-labels", "active-led-count"];
+  static observedAttributes = ["led-count", "led-labels", "active-led-count", "inactive-led-indices"];
   #panel;
 
   /** Attach the panel template and initialize its controls. */
@@ -1403,13 +1407,15 @@ class RcLeds extends HTMLElement {
     this.setAttribute("led-count", count);
   }
 
-  /** Apply the count and optional space-separated labels. */
+  /** Apply the count, labels, and unavailable outputs. */
   attributeChangedCallback() {
     const labels = this.getAttribute("led-labels")?.trim().split(/\s+/) ?? [];
     const count = this.ledCount;
     const activeCount = Number(this.getAttribute("active-led-count") ?? count);
+    const inactive = this.getAttribute("inactive-led-indices")?.trim();
     this.#panel.configure(count, labels,
-      Number.isSafeInteger(activeCount) && activeCount >= 0 ? Math.min(activeCount, count) : count);
+      Number.isSafeInteger(activeCount) && activeCount >= 0 ? Math.min(activeCount, count) : count,
+      new Set(inactive ? inactive.split(/\s+/).map(Number) : []));
   }
 
   /** Start panel listeners and observation when the element enters the document. */
@@ -1429,9 +1435,10 @@ class RcLeds extends HTMLElement {
    * Render the supplied LED levels and displayed values in channel order.
    * @param {number[]} brightness Normalized brightness from 0 to 1 for each LED.
    * @param {(number|string)[]} value Dot correction values or switched output labels.
+   * @param {number} [startIndex=0] Index of the first output to update.
    */
-  update(brightness, value) {
-    this.#panel.update(brightness, value);
+  update(brightness, value, startIndex = 0) {
+    this.#panel.update(brightness, value, startIndex);
   }
 }
 

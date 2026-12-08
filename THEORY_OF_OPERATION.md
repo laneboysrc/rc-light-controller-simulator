@@ -43,6 +43,7 @@ AUX through AUX6 start at CH3 plus the firmware's `aux_channel_offset`.
 * Outside the SCT capture model: GPIO pulse routing, CPPM and multi-AUX servo capture, and SCT output waveforms.
 * Other unmodelled peripherals and functions: I2C, ADC, DMA, MRT, WKT, watchdog, flash programming via IAP.
 * UART TX and SPI complete instantly (TXRDY always set); real hardware would take wire time.
-* Which LED output is which light function depends on the configuration embedded in the firmware image. The UI shows TLC outputs OUT0–OUT15 and the switched OUT15S output.
+* The master can be Mk4, Mk4P, or Mk4S. The simulator always models an enabled slave as Mk4/Mk4P, with LED outputs OUT16–OUT31.
+* The firmware configuration assigns light functions to LED outputs. The UI shows OUT0–OUT15 and the switched OUT15S for a Mk4/Mk4P master, or the switched outputs OUT0–OUT8 for a Mk4S master.
 * VPRG/BLANK/GSCLK are never driven by the firmware, so the TLC5940 model assumes full-scale grayscale.
 * The simulator does not persist settings such as channel reversing and servo endpoint adjustments.
