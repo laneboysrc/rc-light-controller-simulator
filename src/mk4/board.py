@@ -11,6 +11,7 @@ PIN_SCK, PIN_XLAT, PIN_SIN, PIN_RX, PIN_TX, PIN_OUT_ISP, PIN_OUT15S = 2, 3, 23, 
 PIN_NAMES = {PIN_SCK: "SCLK", PIN_XLAT: "XLAT", PIN_SIN: "SIN", PIN_RX: "ST/Rx",
              PIN_TX: "TH/Tx", PIN_OUT_ISP: "OUT/ISP", PIN_OUT15S: "OUT15S"}
 SYNC = 0x87
+MASTER_WITH_SERVO_READER = 0
 MASTER_WITH_UART_READER = 1
 MASTER_WITH_IBUS_READER = 5
 MASTER_WITH_SBUS_READER = 6
@@ -132,7 +133,7 @@ class Board:
         self.console_seq = 0
         self.pin_events = deque(maxlen=200)
         mcu.gpio.listeners.append(lambda p, l, t: self.pin_events.append((t, p, l)))
-        # Receiver input state (what the host feeds into ST/Rx)
+        # Receiver input state supplied by the host.
         self.steering, self.throttle, self.ch3 = 0, 0, False
         self.initializing, self.protocol, self.aux = True, "automatic", [0] * 6
         self.no_signal = False
@@ -166,26 +167,39 @@ class Board:
     def set_inputs(self, **kw):
         for k, v in kw.items():
             setattr(self, k, v)
+        if "protocol" in kw and self._receiver_protocol() != "servo":
+            self.mcu.sct.cancel_servo_frame()
 
     def inputs(self) -> dict:
         return {"steering": self.steering, "throttle": self.throttle, "ch3": self.ch3,
                 "initializing": self.initializing, "protocol": self.protocol,
                 "aux": self.aux, "no_signal": self.no_signal}
 
+    def _receiver_protocol(self) -> str:
+        if self.protocol != "automatic":
+            return self.protocol
+        return {
+            MASTER_WITH_SERVO_READER: "servo",
+            MASTER_WITH_UART_READER: "5-channel",
+            MASTER_WITH_IBUS_READER: "ibus",
+            MASTER_WITH_SBUS_READER: "sbus",
+        }.get(self.firmware_config.get("mode"), "automatic")
+
     def pump(self) -> None:
         """Queue receiver frames at the configured cadence (sim time)."""
         if self.no_signal or self.mcu.cycles < self._next_frame_cycle:
             return
-        protocol = self.protocol
-        if protocol == "automatic":
-            mode = self.firmware_config.get("mode")
-            if mode == MASTER_WITH_IBUS_READER:
-                protocol = "ibus"
-            elif mode == MASTER_WITH_SBUS_READER:
-                protocol = "sbus"
-            elif mode == MASTER_WITH_UART_READER:
-                protocol = "5-channel"
-
+        period = int(self.mcu.main_clock * self.frame_period_ms / 1000)
+        protocol = self._receiver_protocol()
+        if protocol == "servo":
+            multi_aux = self.firmware_config.get("flags2", {}).get("multi_aux")
+            if not multi_aux and self.mcu.sct.servo_reader_ready():
+                # Schedule the first capture at the next simulated cycle.
+                start = self.mcu.cycles + 1
+                pulse_widths = (1500 + 5 * self.steering, 1500 + 5 * self.throttle, 1500 + 5 * self.aux[0])
+                self.mcu.sct.queue_servo_frame(start, pulse_widths)
+                self._next_frame_cycle = self.mcu.cycles + period
+            return
         if protocol == "ibus":
             offset = self.firmware_config.get("aux_channel_offset", 0)
             frame = encode_ibus(self.steering, self.throttle, self.aux, offset)
@@ -193,12 +207,15 @@ class Board:
             offset = self.firmware_config.get("aux_channel_offset", 0)
             frame = encode_sbus(self.steering, self.throttle, self.aux, offset)
         elif protocol in ("3-channel", "5-channel"):
+            # Servo-reader firmware also accepts Pre-Processor frames on its
+            # UART. Keep those frames from driving its channels in this mode.
+            if self.firmware_config.get("mode") == MASTER_WITH_SERVO_READER:
+                return
             aux = tuple(self.aux[:3]) if protocol == "5-channel" else None
             frame = encode_preprocessor(int(self.steering), int(self.throttle), self.ch3, self.initializing, aux)
         else:
             return
 
-        period = int(self.mcu.main_clock * self.frame_period_ms / 1000)
         if protocol == "sbus":
             # Pace decoded USART bytes as 100000 baud, 8E2. Skip missed frames
             # so the firmware always sees an idle gap before the next header.

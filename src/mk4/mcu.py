@@ -27,7 +27,7 @@ class MCU:
         self.gpio = P.Gpio(self)
         self.usart0 = P.Usart(self, 0, irq=3)
         self.spi0 = P.Spi(self, 0, irq=0)
-        self.sct = P.RegFile(self, "SCT", 0x5000_4000, trace=trace)
+        self.sct = P.Sct(self, trace=trace)
         for p in (self.syscon, self.iocon, self.swm, self.gpio, self.usart0, self.spi0, self.sct,
                   P.Fmc(self, trace=trace)):
             self.add(p)
@@ -89,7 +89,8 @@ class MCU:
             p.tick(cycles)
 
     def run_cycles(self, n: int) -> None:
-        self.cpu.run(n, self._tick)
+        next_event = self.sct.next_capture_cycle if self.sct.next_capture_cycle() is not None else None
+        self.cpu.run(n, self._tick, next_event)
 
     def run_ms(self, ms: float) -> None:
         self.run_cycles(int(self.main_clock * ms / 1000))

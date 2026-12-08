@@ -32,19 +32,22 @@ let firmwareStatus;
 let latestSnapshot;
 
 // MASTER_MODE_T values from config_v2.json.
+const servoReaderMode = 0; // MASTER_WITH_SERVO_READER
 const uartReaderMode = 1; // MASTER_WITH_UART_READER
 const ibusReaderMode = 5; // MASTER_WITH_IBUS_READER
 const sbusReaderMode = 6; // MASTER_WITH_SBUS_READER
-const supportedFirmwareModes = new Set([uartReaderMode, 4, ibusReaderMode, sbusReaderMode]); // STAND_ALONE is 4.
+const supportedFirmwareModes = new Set([servoReaderMode, uartReaderMode, 4, ibusReaderMode, sbusReaderMode]); // STAND_ALONE is 4.
 const unsupportedFirmwareModeNames = new Map([
-  [0, "Servo reader"],
   [2, "CPPM"],
   [3, "Slave"],
 ]);
 
-function renderFirmwareModeWarning(mode) {
+function renderFirmwareModeWarning(config) {
+  const mode = config?.mode;
   let warning = "";
-  if (mode != null && !supportedFirmwareModes.has(mode)) {
+  if (mode === servoReaderMode && config.flags2?.multi_aux) {
+    warning = t("firmware.servoMultiAuxUnsupported");
+  } else if (mode != null && !supportedFirmwareModes.has(mode)) {
     const name = unsupportedFirmwareModeNames.get(mode) ?? t("firmware.modeUnknown", { mode });
     warning = t("firmware.modeUnsupported", { mode: name });
   }
@@ -193,8 +196,8 @@ for (const channel of channels) {
   channel.onchange = sendChannels;
 }
 
-/** Show the channels available in the selected layout. */
-const updateChannelVisibility = () => {
+/** Update receiver controls for the selected protocol and firmware mode. */
+const updateReceiverControls = () => {
   const protocol = el.protocol.value;
   const config = latestSnapshot?.firmware_config;
   const automaticMultiAux = protocol === "automatic"
@@ -203,13 +206,16 @@ const updateChannelVisibility = () => {
     || (protocol === "automatic" && (config?.mode === ibusReaderMode || config?.mode === sbusReaderMode));
   el.extendedAux.hidden = !(automaticMultiAux || protocol === "5-channel" || usesSerialAux);
   el.serialAux.hidden = !usesSerialAux;
+  el.initializing.disabled = protocol === "servo"
+    || (protocol === "automatic" && config?.mode === servoReaderMode);
+  if (el.initializing.disabled) el.initializing.checked = false;
 };
 
 el.protocol.value = "automatic";
-updateChannelVisibility();
+updateReceiverControls();
 sendChannels();
 el.protocol.onchange = () => {
-  updateChannelVisibility();
+  updateReceiverControls();
   sendChannels();
 };
 
@@ -237,7 +243,7 @@ el.reset.onclick = () => {
   el.no_signal.checked = false;
   el.initializing.checked = true;
   el.protocol.value = "automatic";
-  updateChannelVisibility();
+  updateReceiverControls();
   post("/api/control", { action: "reset" });
   sendChannels();
   scheduleInitializationEnd();
@@ -248,7 +254,7 @@ const eventSource = new EventSource("/events");
 
 /** Refresh the firmware warning, CPU status, and LED readouts from a snapshot. */
 function renderReadouts(s) {
-  renderFirmwareModeWarning(s.firmware_config?.mode);
+  renderFirmwareModeWarning(s.firmware_config);
   el.cpuStatus.textContent = s.fault || t("app.elapsed", { time: formatNumber(s.t_ms / 1000, 4) });
   el.simSpeed.classList.toggle("in-range", s.measured_speed >= 0.9 && s.measured_speed <= 1.0);
   el.simSpeed.title = t("app.speed", { speed: formatNumber(s.measured_speed, 2) });
@@ -297,7 +303,7 @@ eventSource.onmessage = (e) => {
   if (firmwareLoaded) {
     el.leds.setAttribute("active-led-count", s.firmware_config?.flags?.slave_output ? 33 : 17);
     applyFirmwareAuxModes(s.firmware_config);
-    updateChannelVisibility();
+    updateReceiverControls();
     sendChannels();
   }
   renderReadouts(s);

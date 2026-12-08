@@ -103,6 +103,73 @@ class Fmc(RegFile):
         super().__init__(mcu, "FMC", 0x4004_0000, trace=trace)
 
 
+class Sct(RegFile):
+    """SCT register storage with direct injection of servo-reader captures."""
+
+    EVEN = 0x0F0
+    EVFLAG = 0x0F4
+    CAP = 0x100
+    EVENT_CTRL = 0x304
+    IRQ = 9
+    SERVO_EVENTS = 0b1110
+    SERVO_COUNTER_HZ = 2_000_000
+
+    def __init__(self, mcu, trace=False):
+        super().__init__(mcu, "SCT", 0x5000_4000, trace=trace)
+        self._captures: list[tuple[int, int, int]] = []
+
+    def servo_reader_ready(self) -> bool:
+        return self.read32(self.EVEN) & self.SERVO_EVENTS == self.SERVO_EVENTS
+
+    def queue_servo_frame(self, start_cycle: int, pulse_widths_us: tuple[int, int, int]) -> None:
+        cycles_per_us = self.mcu.main_clock // 1_000_000
+        self._captures = [(start_cycle, channel, 1) for channel in range(1, 4)]
+        self._captures.extend(sorted(
+            (start_cycle + width * cycles_per_us, channel, 2)
+            for channel, width in enumerate(pulse_widths_us, 1)
+        ))
+
+    def cancel_servo_frame(self) -> None:
+        self._captures.clear()
+
+    def next_capture_cycle(self) -> int | None:
+        return self._captures[0][0] if self._captures else None
+
+    def tick(self, cycles: int) -> None:
+        events = 0
+        while self._captures and self._captures[0][0] <= self.mcu.cycles:
+            cycle, channel, edge = self._captures.pop(0)
+            # If a frame was cut short, the ISR can still be waiting for its falling edge.
+            condition = (self.read32(self.EVENT_CTRL + 8 * channel) >> 10) & 3
+            if condition != edge:
+                continue
+            off = self.CAP + 4 * channel
+            timestamp = (cycle * self.SERVO_COUNTER_HZ // self.mcu.main_clock) & 0xFFFF
+            self.regs[off] = (self.read32(off) & 0xFFFF0000) | timestamp
+            events |= 1 << channel
+        if events:
+            self.regs[self.EVFLAG] = self.read32(self.EVFLAG) | events
+            self._update_irq()
+
+    def write(self, off, size, val):
+        if (off & ~3) == self.EVFLAG:
+            # W1C sub-word writes must leave the other bytes alone.
+            self.write32(self.EVFLAG, val << (8 * (off & 3)))
+        else:
+            super().write(off, size, val)
+
+    def write32(self, off, val):
+        if off == self.EVFLAG:
+            self.regs[off] = self.read32(off) & ~val
+        else:
+            super().write32(off, val)
+        if off in (self.EVEN, self.EVFLAG):
+            self._update_irq()
+
+    def _update_irq(self) -> None:
+        self.mcu.cpu.set_irq_line(self.IRQ, bool(self.read32(self.EVEN) & self.read32(self.EVFLAG)))
+
+
 # PINASSIGN function tables (LPC82x, UM10800 table 7.x). Each entry is a 32-bit
 # register with four 8-bit fields (PIO number, 0xFF = not assigned).
 SWM_FUNCS = [

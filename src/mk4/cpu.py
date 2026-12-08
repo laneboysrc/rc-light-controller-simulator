@@ -303,7 +303,8 @@ class CortexM0Plus:
         elif a == 0xD20: self.shpr3 = v
 
     # ---------------------------------------------------------------- execution
-    def run(self, n_insn: int, on_slice: Callable[[int], None]) -> int:
+    def run(self, n_insn: int, on_slice: Callable[[int], None],
+            next_event: Callable[[], int | None] | None = None) -> int:
         """Execute about ``n_insn`` instructions. ``on_slice(cycles)`` advances peripherals."""
         done = 0
         while done < n_insn and self.fault is None:
@@ -311,6 +312,10 @@ class CortexM0Plus:
             if exc is not None:
                 self._enter_exception(exc)
             step = min(self.slice_limit or self.SLICE, n_insn - done)
+            if next_event is not None:
+                deadline = next_event()
+                if deadline is not None:
+                    step = min(step, max(1, deadline - self.cycles))
             try:
                 self.uc.emu_start(self.uc.reg_read(A.UC_ARM_REG_PC) | 1, 0xFFFF_FFFE, 0, step)
             except UcError as exc_:
