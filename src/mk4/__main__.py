@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import logging
 import threading
 import webbrowser
@@ -59,8 +60,16 @@ def main() -> None:
 
     fw = find_firmware(a.firmware)
     sim = Simulation(load_firmware(fw), a.ram_seed, hardware=a.hardware)
+    try:
+        srv = make_server(sim, a.host, a.port)
+    except OSError as e:
+        if e.errno != errno.EADDRINUSE:
+            raise
+        raise SystemExit(
+            f"Cannot start the simulator: port {a.port} on {a.host} is already in use. "
+            "Close the simulator instance or app using it, or use --port to choose a different port."
+        ) from None
     sim.start()
-    srv = make_server(sim, a.host, a.port)
     url = "http://%s:%d/" % (a.host, a.port)
     print("Simulating %s -> %s" % (fw, url))
     if not a.no_browser:
