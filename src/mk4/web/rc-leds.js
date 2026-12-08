@@ -325,10 +325,6 @@ panelTemplate.innerHTML = String.raw`
   .leds.has-background {
     width: clamp(min(16rem, 100%), var(--led-panel-width, 100%), 100%);
     grid-template-rows: repeat(var(--led-rows, 1), minmax(0, 1fr));
-    /* Fade the image into the white panel without affecting the LEDs. */
-    --led-background-fade: rgb(255 255 255 / var(--led-background-transparency, 0%));
-    background-image: linear-gradient(var(--led-background-fade), var(--led-background-fade)),
-      var(--led-background-image);
     /* Draw the border inside the panel so even very wide images can set its height. */
     padding: 0;
     border: 0;
@@ -804,6 +800,34 @@ function initializeLedPanel(root) {
     reader.readAsDataURL(file.type.startsWith("image/") ? file : file.slice());
   });
 
+  /** Check for the animation control chunk, which APNG puts before the first image data chunk. */
+  const isAnimatedPng = async (file) => {
+    const bytes = new DataView(await file.arrayBuffer());
+    for (let offset = 8; offset + 12 <= bytes.byteLength;) {
+      const type = bytes.getUint32(offset + 4);
+      if (type === 0x6163544c) return true; // acTL
+      if (type === 0x49444154) return false; // IDAT
+      offset += 12 + bytes.getUint32(offset);
+    }
+    return false;
+  };
+
+  /** Encode a static PNG as WebP when the browser can produce a smaller file. */
+  const compressLedBackground = async (file, image) => {
+    try {
+      if (await isAnimatedPng(file)) return file;
+      const canvas = document.createElement("canvas");
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      canvas.getContext("2d").drawImage(image, 0, 0);
+      const webp = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.9));
+      if (webp?.type === "image/webp" && webp.size < file.size) return webp;
+    } catch {
+      // An encoding failure should still allow a valid original image to be used.
+    }
+    return file;
+  };
+
   /** Check for a base64 data URL with an image or generic binary media type. */
   const isLedImageUrl = (url) =>
     typeof url === "string" &&
@@ -815,9 +839,10 @@ function initializeLedPanel(root) {
   /**
    * Validate an embedded image and read its intrinsic dimensions.
    * @param {string|null} url Background data URL, or null for no image.
+   * @param {File} [file] Newly selected file, eligible for PNG compression.
    * @returns {Promise<{url: string, width: number, height: number}|null>} Image URL and intrinsic dimensions.
    */
-  const decodeLedBackground = async (url) => {
+  const decodeLedBackground = async (url, file) => {
     if (url === null) return null;
     if (!isLedImageUrl(url)) {
       throw new Error("Expected embedded image data");
@@ -830,24 +855,33 @@ function initializeLedPanel(root) {
     if (!isImageDimension(width) || !isImageDimension(height)) {
       throw new Error("Image has no intrinsic dimensions");
     }
+    if (file?.type === "image/png") {
+      const compressed = await compressLedBackground(file, image);
+      if (compressed !== file) url = await readImageData(compressed);
+    }
     return { url, width, height };
+  };
+
+  /** Fade the background into the white panel without affecting the LEDs. */
+  const updateLedBackgroundTransparency = () => {
+    const fade = `rgb(255 255 255 / ${el.ledBackgroundTransparency.valueAsNumber}%)`;
+    // Large embedded images can exceed browser limits on CSS variable substitution.
+    el.leds.style.backgroundImage = ledBackground
+      ? `linear-gradient(${fade}, ${fade}), url("${ledBackground.url}")`
+      : "";
   };
 
   /** Apply the decoded background and its aspect ratio, or clear the image and custom panel width. */
   const setLedBackground = (background) => {
     ledResizeDrag = undefined;
     ledBackground = background;
-    el.leds.style.setProperty("--led-background-image", background ? `url("${background.url}")` : "");
+    updateLedBackgroundTransparency();
     el.leds.style.aspectRatio = background ? `${background.width} / ${background.height}` : "";
     el.leds.classList.toggle("has-background", Boolean(background));
     el.ledBackgroundTransparency.disabled = !background;
     if (!background) el.leds.style.removeProperty("--led-panel-width");
   };
 
-  /** Apply the panel background transparency from its slider. */
-  const updateLedBackgroundTransparency = () => {
-    el.leds.style.setProperty("--led-background-transparency", `${el.ledBackgroundTransparency.value}%`);
-  };
   el.ledBackgroundTransparency.oninput = updateLedBackgroundTransparency;
   el.ledBackgroundTransparency.onchange = saveLedLayoutToStorage;
   el.showLedLabels.onchange = saveLedLayoutToStorage;
@@ -860,7 +894,7 @@ function initializeLedPanel(root) {
     const request = ++ledLayoutRequest;
     showLedLayoutError("");
     try {
-      const background = await decodeLedBackground(await readImageData(file));
+      const background = await decodeLedBackground(await readImageData(file), file);
       if (request !== ledLayoutRequest) return;
       setLedBackground(background);
       saveLedLayoutToStorage();
@@ -1306,9 +1340,8 @@ function initializeLedPanel(root) {
     ledDrag = undefined;
     if (ledStyleMenu.matches(":popover-open")) closeLedStyleMenu();
     ledStyleTarget = undefined;
-    setLedBackground(background);
     el.ledBackgroundTransparency.value = backgroundTransparency;
-    updateLedBackgroundTransparency();
+    setLedBackground(background);
     el.showLedLabels.checked = showLedLabels;
     outputs.forEach(({ leds }, i) => {
       const [first, ...instances] = leds;
