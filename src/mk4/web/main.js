@@ -251,8 +251,10 @@ function renderReadouts(s) {
   el.simSpeed.classList.toggle("in-range", s.measured_speed >= 0.9 && s.measured_speed <= 1.0);
   el.simSpeed.title = t("app.speed", { speed: formatNumber(s.measured_speed, 2) });
 
-  // Append OUT15S as a switched output after the dimmable channels.
-  el.leds.update([...s.led, Number(s.out15s)], [...s.dc, t(s.out15s ? "led.on" : "led.off")]);
+  el.leds.update(
+    [...s.led, Number(s.out15s), ...(s.slave?.led ?? [])],
+    [...s.dc, t(s.out15s ? "led.on" : "led.off"), ...(s.slave?.dc ?? [])],
+  );
 }
 
 const languageSelector = document.getElementById("language");
@@ -291,6 +293,7 @@ eventSource.onmessage = (e) => {
   const firmwareLoaded = !latestSnapshot || s.firmware_revision !== latestSnapshot.firmware_revision;
   latestSnapshot = s;
   if (firmwareLoaded) {
+    el.leds.setAttribute("active-led-count", s.firmware_config?.flags?.slave_output ? 33 : 17);
     applyFirmwareAuxModes(s.firmware_config);
     updateChannelVisibility();
     sendChannels();

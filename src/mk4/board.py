@@ -12,6 +12,7 @@ PIN_NAMES = {PIN_SCK: "SCLK", PIN_XLAT: "XLAT", PIN_SIN: "SIN", PIN_RX: "ST/Rx",
              PIN_TX: "TH/Tx", PIN_OUT_ISP: "OUT/ISP", PIN_OUT15S: "OUT15S"}
 SYNC = 0x87
 MASTER_WITH_UART_READER = 1
+SLAVE_LED_COUNT = 16
 
 
 class Tlc5940:
@@ -46,6 +47,36 @@ class Tlc5940:
         return [round(self.dc[k] / 63 * self.gs[k] / 4095, 4) for k in range(16)]
 
 
+class SlaveOutput:
+    """Decode UART frames containing 16 dot-correction values and signed servo position."""
+
+    def __init__(self):
+        self.dc = [0] * SLAVE_LED_COUNT
+        self.servo = 0
+        self._frame: list[int] | None = None
+
+    def receive(self, byte: int) -> None:
+        if byte == SYNC:
+            self._frame = []
+        elif self._frame is not None:
+            if len(self._frame) < SLAVE_LED_COUNT:
+                if byte <= 63:
+                    self._frame.append(byte)
+                else:
+                    self._frame = None
+                return
+
+            servo = byte - 256 if byte >= 128 else byte
+            if -100 <= servo <= 100:
+                self.dc = self._frame
+                self.servo = servo
+            self._frame = None
+
+    def snapshot(self) -> dict:
+        return {"dc": self.dc.copy(), "led": [round(dc / 63, 4) for dc in self.dc],
+                "servo": self.servo}
+
+
 def encode_preprocessor(steering: int, throttle: int, ch3: bool, initializing: bool = True,
                         aux: tuple[int, int, int] | None = None) -> bytes:
     """Pre-Processor frame: 0x87, ST, TH, flags[, AUX, AUX2, AUX3] (values -100..100)."""
@@ -63,6 +94,7 @@ class Board:
         self.mcu = mcu
         self.firmware_config = firmware_config or {}
         self.tlc = Tlc5940()
+        self.slave = SlaveOutput() if self.firmware_config.get("flags", {}).get("slave_output") else None
         mcu.spi0.on_frame = self._spi_frame
         mcu.spi0.on_ssel0 = self._xlat
         mcu.usart0.tx_sink = self._tx
@@ -94,6 +126,8 @@ class Board:
     def _tx(self, byte):
         self.console.append(byte)
         self.console_seq += 1
+        if self.slave is not None:
+            self.slave.receive(byte)
 
     def servo_pulse_us(self) -> int:
         return (self.mcu.sct.regs.get(0x204, 0) >> 16) & 0xFFFF
@@ -132,6 +166,7 @@ class Board:
             "t_ms": self.mcu.cycles * 1000 / self.mcu.main_clock,
             "led": self.tlc.brightness(),
             "dc": list(self.tlc.dc),
+            "slave": self.slave.snapshot() if self.slave is not None else None,
             "out15s": bool((g.dir >> PIN_OUT15S & 1) and g.pin_level(PIN_OUT15S)),
             "servo_us": self.servo_pulse_us(),
             "gpio": [g.pin_level(p) for p in range(29)],

@@ -266,6 +266,10 @@ panelTemplate.innerHTML = String.raw`
     user-select: none;
   }
 
+  .led-position[hidden] {
+    display: none;
+  }
+
   .led-position.positioned {
     position: absolute;
     grid-area: auto;
@@ -622,7 +626,7 @@ function initializeLedPanel(root) {
 
   /** Enable the unhide button whenever at least one LED is hidden. */
   const updateShowLeds = () => {
-    el.showLeds.disabled = !leds.some((led) => led.hidden);
+    el.showLeds.disabled = !leds.some((led) => led.hidden && !led.parentElement.hidden);
   };
 
   const settingsForm = el.ledSettings.querySelector("form");
@@ -750,7 +754,7 @@ function initializeLedPanel(root) {
 
   /** Unhide all LEDs, focus the first one restored, and save the new layout. */
   el.showLeds.onclick = () => {
-    const hiddenLeds = leds.filter((led) => led.hidden);
+    const hiddenLeds = leds.filter((led) => led.hidden && !led.parentElement.hidden);
     hiddenLeds.forEach((led) => configureLed(led, { ...ledSettings.get(led), hidden: false }));
     updateShowLeds();
     hiddenLeds[0]?.focus({ preventScroll: true });
@@ -1157,8 +1161,10 @@ function initializeLedPanel(root) {
     const filename = window.prompt(t("led.saveAs"), lastLedLayoutFilename)?.trim();
     if (!filename) return;
 
-    const layout = getLedLayout(ledBackground?.url ?? null,
-      (led) => ledPositionAt(led.parentElement.getBoundingClientRect()));
+    const layout = getLedLayout(ledBackground?.url ?? null, (led) => {
+      const box = led.parentElement;
+      return box.hidden ? null : ledPositionAt(box.getBoundingClientRect());
+    });
     const file = new Blob([JSON.stringify(layout, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(file);
     const link = document.createElement("a");
@@ -1218,8 +1224,7 @@ function initializeLedPanel(root) {
     el.ledBackgroundTransparency.value = backgroundTransparency;
     updateLedBackgroundTransparency();
     el.showLedLabels.checked = showLedLabels;
-    const count = Math.min(positions?.length ?? leds.length, leds.length);
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < leds.length; i++) {
       const led = leds[i];
       placeLed(led, positions?.[i]);
       const setting = settings[i];
@@ -1247,7 +1252,7 @@ function initializeLedPanel(root) {
       const layout = JSON.parse(await file.text());
       const background = await decodeLedBackground(layout?.background);
       if (request !== ledLayoutRequest) return;
-      if (!isLedLayout(layout, isLedPosition)) {
+      if (!isLedLayout(layout, (position) => position === null || isLedPosition(position))) {
         throw new Error("Invalid LED layout");
       }
 
@@ -1322,7 +1327,7 @@ function initializeLedPanel(root) {
     },
 
     /** Resize the grid while keeping the positions and settings of retained LEDs. */
-    configure(count, labels) {
+    configure(count, labels, activeCount = count) {
       while (leds.length > count) {
         const led = leds.pop();
         if (led === selectedLed) selectLed();
@@ -1337,8 +1342,16 @@ function initializeLedPanel(root) {
       }
       while (leds.length < count) addLed(leds.length);
 
-      el.leds.style.setProperty("--led-rows", Math.max(1, Math.ceil(count / 8)));
+      el.leds.style.setProperty("--led-rows", Math.max(1, Math.ceil(activeCount / 8)));
       leds.forEach((led, i) => {
+        const unavailable = i >= activeCount;
+        if (unavailable && led === ledStyleTarget) {
+          if (ledStyleMenu.matches(":popover-open")) closeLedStyleMenu();
+          ledStyleTarget = undefined;
+        }
+        if (unavailable && led === selectedLed) selectLed();
+        if (unavailable && led === ledDrag?.led) ledDrag = undefined;
+        led.parentElement.hidden = unavailable;
         led.label = labels[i] || `OUT${i}`;
       });
       updateSettingsTitle();
@@ -1363,7 +1376,7 @@ function initializeLedPanel(root) {
 
 /** Host the editable LED panel and display the latest simulator output values. */
 class RcLeds extends HTMLElement {
-  static observedAttributes = ["led-count", "led-labels"];
+  static observedAttributes = ["led-count", "led-labels", "active-led-count"];
   #panel;
 
   /** Attach the panel template and initialize its controls. */
@@ -1393,12 +1406,15 @@ class RcLeds extends HTMLElement {
   /** Apply the count and optional space-separated labels. */
   attributeChangedCallback() {
     const labels = this.getAttribute("led-labels")?.trim().split(/\s+/) ?? [];
-    this.#panel.configure(this.ledCount, labels);
+    const count = this.ledCount;
+    const activeCount = Number(this.getAttribute("active-led-count") ?? count);
+    this.#panel.configure(count, labels,
+      Number.isSafeInteger(activeCount) && activeCount >= 0 ? Math.min(activeCount, count) : count);
   }
 
   /** Start panel listeners and observation when the element enters the document. */
   connectedCallback() {
-    if (!this.hasAttribute("led-count") && !this.hasAttribute("led-labels")) {
+    if (!RcLeds.observedAttributes.some((name) => this.hasAttribute(name))) {
       this.#panel.configure(this.ledCount, []);
     }
     this.#panel.connect();
