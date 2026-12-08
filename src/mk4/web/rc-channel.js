@@ -41,6 +41,10 @@ template.innerHTML = `
     font-size: var(--h2-size, 1.375rem);
   }
 
+  .function-label {
+    margin: 0 0 4px;
+  }
+
   button {
     padding: 0 2px;
     border: 1px solid var(--line, currentColor);
@@ -75,6 +79,7 @@ template.innerHTML = `
   <button type="button">center</button>
   <select hidden></select>
 </div>
+<p class="function-label" id="function-label" hidden></p>
 <input type="range" id="value" min="-100" max="100" value="0">
 `;
 
@@ -86,12 +91,14 @@ template.innerHTML = `
  * @attr {string} name - Visible channel name used in accessible control labels.
  * @attr {ChannelType} type - Fixed control type or mode menu.
  * @attr {string} mode - Preferred initial mode for a selectable type.
+ * @attr {string} function-label-key - Translation key for the configured channel function.
  */
 class RcChannel extends HTMLElement {
   /** @type {string[]} Attributes that update the channel label or controls. */
-  static observedAttributes = ["name", "type", "mode"];
+  static observedAttributes = ["name", "type", "mode", "function-label-key"];
 
   #label;
+  #functionLabel;
   #slider;
   #select;
   #button;
@@ -106,6 +113,7 @@ class RcChannel extends HTMLElement {
     const root = this.attachShadow({ mode: "open" });
     root.append(template.content.cloneNode(true));
     this.#label = root.querySelector("label");
+    this.#functionLabel = root.querySelector(".function-label");
     this.#slider = root.querySelector("input");
     this.#select = root.querySelector("select");
     this.#button = root.querySelector("button");
@@ -207,7 +215,7 @@ class RcChannel extends HTMLElement {
   attributeChangedCallback(attribute, oldValue, newValue) {
     // Reapplying a preferred mode also restores it after a manual selection.
     if (oldValue === newValue && attribute !== "mode") return;
-    if (attribute === "name") {
+    if (attribute === "name" || attribute === "function-label-key") {
       this.#updateLabels();
       return;
     }
@@ -250,8 +258,16 @@ class RcChannel extends HTMLElement {
   /** Synchronize the visible label and accessible control names. */
   #updateLabels() {
     const name = this.dataset.nameKey ? t(this.dataset.nameKey) : this.name;
+    const functionKey = this.getAttribute("function-label-key");
     const action = this.#mode === "analog" ? "channel.center" : "channel.toggle";
     this.#label.textContent = name;
+    this.#functionLabel.textContent = functionKey ? t(functionKey) : "";
+    this.#functionLabel.hidden = !functionKey;
+    if (functionKey) {
+      this.#slider.setAttribute("aria-describedby", this.#functionLabel.id);
+    } else {
+      this.#slider.removeAttribute("aria-describedby");
+    }
     this.#select.setAttribute("aria-label", t(name ? "channel.modeNamed" : "channel.mode", { name }));
     this.#button.textContent = t(action);
     this.#button.setAttribute("aria-label", t(name ? `${action}Named` : action, { name }));

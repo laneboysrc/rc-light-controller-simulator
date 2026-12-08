@@ -130,6 +130,32 @@ const channels = [el.steering, el.throttle, ...auxChannels];
 // AUX_TYPE_T values from config_v2.json.
 const firmwareAuxModes = ["two-position", "two-position-up-down", "momentary", "three-position", "analog"];
 
+// AUX_FUNCTION_T values from config_v2.json.
+const firmwareAuxFunctions = new Map([
+  [0, "notUsed"],
+  [1, "multiFunction"],
+  [2, "gearbox"],
+  [4, "servo"],
+  [5, "indicators"],
+  [6, "hazard"],
+  [7, "lightSwitch"],
+  [8, "disableOutputs"],
+]);
+
+/** Show the configured function for each of the firmware's three AUX inputs. */
+function applyFirmwareAuxFunctions(config) {
+  const functions = [config?.aux_function, config?.aux2_function, config?.aux3_function];
+  functions.forEach((value, index) => {
+    const channel = auxChannels[index];
+    if (value == null) {
+      channel.removeAttribute("function-label-key");
+    } else {
+      const name = firmwareAuxFunctions.get(value) ?? "unknown";
+      channel.setAttribute("function-label-key", `auxFunction.${name}`);
+    }
+  });
+}
+
 /** Restore the first three AUX mode selections from the active firmware. */
 function applyFirmwareAuxModes(config) {
   const [aux, aux2, aux3] = auxChannels;
@@ -303,6 +329,7 @@ eventSource.onmessage = (e) => {
   if (firmwareLoaded) {
     el.leds.setAttribute("active-led-count", s.firmware_config?.flags?.slave_output ? 33 : 17);
     applyFirmwareAuxModes(s.firmware_config);
+    applyFirmwareAuxFunctions(s.firmware_config);
     updateReceiverControls();
     sendChannels();
   }
