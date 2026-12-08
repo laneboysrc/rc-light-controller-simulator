@@ -13,6 +13,7 @@ from .runner import Simulation
 
 # Allow for the text overhead of Intel HEX, including one-byte records.
 MAX_HEX_UPLOAD_SIZE = 1024 * 1024
+FIRMWARE_PATH = "/api/firmware"
 
 
 def make_server(sim: Simulation, host: str, port: int) -> ThreadingHTTPServer:
@@ -29,6 +30,8 @@ def make_server(sim: Simulation, host: str, port: int) -> ThreadingHTTPServer:
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
+            if self.command == "POST" and self.path == FIRMWARE_PATH:
+                self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
             self.wfile.write(body)
 
@@ -44,8 +47,17 @@ def make_server(sim: Simulation, host: str, port: int) -> ThreadingHTTPServer:
                 return self._send(404, b"not found", "text/plain")
             self._send(200, f.read_bytes(), mimetypes.guess_type(name)[0] or "application/octet-stream")
 
+        def do_OPTIONS(self):
+            if self.path != FIRMWARE_PATH:
+                return self._send(404, b"{}")
+            self.send_response(204)
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "POST")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.end_headers()
+
         def do_POST(self):
-            if self.path == "/api/firmware":
+            if self.path == FIRMWARE_PATH:
                 return self._load_firmware()
             n = int(self.headers.get("Content-Length", 0))
             try:

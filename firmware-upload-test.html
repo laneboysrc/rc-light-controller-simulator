@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Firmware upload test</title>
+<h1>Firmware upload test</h1>
+<p>Start the simulator at <a href="http://127.0.0.1:8080/">127.0.0.1:8080</a>, then select a firmware file.</p>
+<form id="upload">
+  <label for="firmware">Firmware (.hex or .bin)</label>
+  <input id="firmware" type="file" accept=".hex,.bin" required>
+  <button type="submit">Upload firmware</button>
+</form>
+<p id="status" role="status"></p>
+<script>
+  const form = document.querySelector("#upload");
+  const picker = document.querySelector("#firmware");
+  const button = form.querySelector("button");
+  const status = document.querySelector("#status");
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const file = picker.files[0];
+    const extension = file?.name.match(/\.(hex|bin)$/i)?.[1].toLowerCase();
+    if (!extension) {
+      status.textContent = "Select a .hex or .bin firmware file.";
+      return;
+    }
+
+    button.disabled = true;
+    status.textContent = `Uploading ${file.name}…`;
+    try {
+      const response = await fetch("http://127.0.0.1:8080/api/firmware", {
+        method: "POST",
+        credentials: "omit",
+        targetAddressSpace: "loopback",
+        headers: {
+          "Content-Type": extension === "hex" ? "application/x-intel-hex" : "application/octet-stream",
+        },
+        body: file,
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.ok !== true) {
+        status.textContent = result.error || `Unexpected response (HTTP ${response.status}).`;
+        return;
+      }
+      status.textContent = `Loaded ${file.name}.`;
+    } catch {
+      status.textContent = "Could not reach the simulator. Check that it is running and allow local network access if prompted.";
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
