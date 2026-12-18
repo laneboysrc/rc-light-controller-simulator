@@ -22,11 +22,13 @@ Folgen Sie der [offiziellen Installationsanleitung für uv](https://docs.astral.
    uv run mk4
    ```
 
-   Beim ersten Start richtet uv die Projektumgebung ein und installiert die Abhängigkeiten. Bei Bedarf kann uv eine kompatible Python-Version herunterladen (Python 3.10 oder neuer).
+   Beim ersten Start richtet `uv` die Projektumgebung ein und installiert die Abhängigkeiten. Bei Bedarf kann `uv` eine kompatible Python-Version herunterladen (Python 3.10 oder neuer).
 
 3. Der Simulator startet mit der mitgelieferten Datei `firmware.bin` und öffnet <http://127.0.0.1:8080/> in Ihrem Browser. Falls der Browser nicht startet, rufen Sie die Adresse manuell auf.
 
-Klicken Sie im Browser auf **Firmware laden** und wählen Sie eine Binärdatei im Rohformat (`.bin`) oder eine Intel-HEX-Datei (`.hex`) aus. Beide Formate lassen sich mit dem [Konfigurator](https://laneboysrc.github.io/rc-light-controller/) erzeugen.
+Klicken Sie im Browser auf **Firmware laden** und wählen Sie eine Binärdatei im Rohformat (`.bin`) oder eine Intel-HEX-Datei (`.hex`) aus. Die HEX-Datei kann man mit der gewünschten Konfiuuration im [Configurator](https://laneboysrc.github.io/rc-light-controller/) erzeugen.
+
+Der [Configurator](https://laneboysrc.github.io/rc-light-controller/) kann auch direkt aus dem Simulator heraus gestartet werden. Dann ist im Configutator eine neue Schaltfläche `Send to simulator` sichtbar mit der die aktuelle Konfiguration direkt geladen und gestartet werden kann.
 
 Klicken Sie auf eine freie Stelle im Panel für die LED-Ausgänge, um ein Hintergrundbild zu laden, zum Beispiel eine Draufsicht auf das Fahrzeug, das Sie gerade bauen.
 
@@ -65,7 +67,7 @@ uv run mk4 --firmware "my-firmware.hex" --port 8081
 
 ## Einschränkungen
 
-* Der Simulator unterstützt keine Schreibzugriffe auf den Flash-Speicher über die IAP-Schnittstelle der Firmware. Daher speichert er Einstellungen des Light Controllers wie die Kanalumkehr oder die Begrenzung der Servowege nicht.
+* Der Simulator unterstützt keine Schreibzugriffe auf den Flash-Speicher über die IAP-Schnittstelle der Firmware. Daher werden Einstellungen des Light Controllers wie die Kanalumkehr oder die Begrenzung der Servowege nicht gespeichert.
 
 * Ist die Firmware für den Slave-Ausgang konfiguriert, geht der Simulator immer davon aus, dass der Slave ein Mk4 oder Mk4P ist. Ein Mk4S lässt sich nicht als Slave simulieren. Sie können jedoch die LED-Ausgänge, die beim Mk4S fehlen, manuell ausblenden.
 

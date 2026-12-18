@@ -10,7 +10,7 @@ Run the original firmware on simulated Mk4/Mk4P or Mk4S hardware and interact wi
 
 Follow the [official uv installation guide](https://docs.astral.sh/uv/getting-started/installation/).
 
-Open a new terminal after installation and run `uv --version` to check that uv
+Open a new terminal after installation and run `uv --version` to check that `uv`
 is available.
 
 ## Run the simulator
@@ -24,7 +24,7 @@ is available.
    uv run mk4
    ```
 
-   On the first run, uv sets up the project environment and installs its
+   On the first run, `uv` sets up the project environment and installs its
    dependencies. It can download a compatible Python if needed (Python 3.10
    or later).
 
